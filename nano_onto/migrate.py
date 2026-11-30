@@ -101,8 +101,9 @@ def plan(store: Store, onto: Ontology, drop_removed: bool = False) -> Plan:
     out.changes = diff(old, onto.raw) or ["~ reordered or reformatted only (same types, rules and effects)"]
     if str(stamp["version"]) == onto.version:
         out.steps.append("note: the content changed but `version` did not; consider bumping it")
-    _plan_objects(store, onto, old.get("object_types") or {}, drop_removed, out)
-    _plan_links(store, onto, old.get("link_types") or {}, drop_removed, out)
+    old_types = old.get("object_types") or {}
+    _plan_objects(store, onto, old_types, drop_removed, out)
+    _plan_links(store, onto, old.get("link_types") or {}, old_types, drop_removed, out)
     for req in store.list_approvals("pending"):
         action = onto.action_types.get(req["action"])
         role = req["actor"].get("role")
@@ -197,7 +198,8 @@ def _move_counter(store: Store, old: str, new: str) -> None:
         store._set_counter(new, rows[0]["value"])
 
 
-def _plan_links(store: Store, onto: Ontology, old_links: dict[str, Any], drop_removed: bool, out: Plan) -> None:
+def _plan_links(store: Store, onto: Ontology, old_links: dict[str, Any], old_types: dict[str, Any],
+                drop_removed: bool, out: Plan) -> None:
     def stored(name: str) -> int:
         return store._rows("SELECT COUNT(*) AS n FROM onto_links WHERE link = ?", (name,))[0]["n"]
 
@@ -207,6 +209,13 @@ def _plan_links(store: Store, onto: Ontology, old_links: dict[str, Any], drop_re
         kept.add(source)
         if lt.column or lt.table or source not in old_links:
             continue
+        for column, end, type_name in (("from_pk", "from", lt.from_type), ("to_pk", "to", lt.to_type)):
+            endpoint = _renamed(onto.object_types[type_name], type_name, old_types, onto.object_types)
+            if endpoint != (old_links[source] or {}).get(end):
+                for row in store._rows(f"SELECT DISTINCT {column} AS pk FROM onto_links WHERE link = ?", (source,)):
+                    if not store.exists(endpoint, row["pk"]):
+                        out.problems.append(f"link {lt.name}: {end} endpoint {row['pk']!r} "
+                                            f"does not exist as {type_name}")
         if source != lt.name:
             out.steps.append(f"rename link type {source} -> {lt.name} ({stored(source)} link(s))")
             out.ops.append(lambda s=source, t=lt.name: store._run(
