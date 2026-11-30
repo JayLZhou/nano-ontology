@@ -83,4 +83,4 @@ The same code runs on SQLite, PostgreSQL and DuckDB because it only uses portabl
 - **Row filters run in Python.** `visible_when` is evaluated after fetching a type's rows, not pushed down to SQL. Exact-match filters on mapped tables *are* pushed down.
 - **Read-through** needs single-column primary keys and plain-identifier names.
 - **HTTP transport** has static bearer tokens and no event stream: no OAuth, no server-initiated messages.
-- **Queries are exact-match.** There is no query language beyond `where` equality filters; use your database for analytics.
+- **Queries support typed property filters.** `where` accepts exact values and comparison/membership maps. Conditions are combined with AND; there is no join, grouping or aggregation language. Comparison and membership conditions run in Python after exact SQL filtering. Use your database for analytics.

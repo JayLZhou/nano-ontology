@@ -26,13 +26,17 @@ _BUILTINS: dict[str, dict[str, Any]] = {
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     "onto_query": {
-        "description": "List objects of a type, optionally filtered by exact property values. You only see what "
+        "description": "List objects of a type using exact values or comparison/in filters. You only see what "
         "your role may read: hidden rows are left out and hidden properties show as ***.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "type": {"type": "string", "description": "Object type name"},
-                "where": {"type": "object", "description": "Exact-match filters, e.g. {\"status\": \"approved\"}"},
+                "where": {
+                    "type": "object",
+                    "description": "Exact values or operator maps: eq, ne, gt, gte, lt, lte, in. "
+                    "E.g. {\"amount\": {\"gt\": 50000}}",
+                },
                 "limit": {"type": "integer", "default": 50},
             },
             "required": ["type"],

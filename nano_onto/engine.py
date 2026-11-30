@@ -14,6 +14,7 @@ state the effects change, and an executed action always has its audit entry.
 
 from __future__ import annotations
 
+import operator
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -175,18 +176,23 @@ class Engine:
         """
         ot = self._object_type(type_name)
         self._check_read(ot, actor)
-        filters = {}
+        if where is not None and not isinstance(where, dict):
+            raise ActionError("query filters must be a mapping")
+        filters: dict[str, Any] = {}
+        conditions: list[tuple[str, str, Any]] = []
         for key, value in (where or {}).items():
             spec = ot.properties.get(key)
             if spec is None:
                 raise ActionError(f"{ot.name} has no property {key!r}")
             if not self._readable(spec, actor):
                 raise ActionError(f"role {actor.role!r} may not filter on {ot.name}.{key}")  # type: ignore[union-attr]
-            filters[key] = None if value is None else _coerce(spec.type, value, f"filter {key}")
-        if actor is None or not ot.visible_when:
-            rows = self.store.query(ot.name, filters or None, limit)
-        else:
-            rows = [r for r in self.store.query(ot.name, filters or None, None) if self._visible(ot, r, actor)]
+            if isinstance(value, dict):
+                conditions.extend(_query_conditions(spec, value))
+            else:
+                filters[key] = None if value is None else _coerce(spec.type, value, f"filter {key}")
+        scan_limit = None if conditions or (actor is not None and ot.visible_when) else limit
+        rows = self.store.query(ot.name, filters or None, scan_limit)
+        rows = [r for r in rows if self._visible(ot, r, actor) and _matches_query(r, conditions)]
         return [self._mask(ot, r, actor) for r in rows[:limit]]
 
     def get(self, type_name: str, pk: str, actor: Actor | None = None) -> dict[str, Any] | None:
@@ -605,6 +611,50 @@ def _pk(value: Any) -> str:
 
 def _jsonable(params: dict[str, Any]) -> dict[str, Any]:
     return {str(k): (v.pk if isinstance(v, ObjectView) else v) for k, v in (params or {}).items()}
+
+
+_QUERY_OPERATORS = {
+    "eq": operator.eq, "ne": operator.ne,
+    "gt": operator.gt, "gte": operator.ge, "lt": operator.lt, "lte": operator.le,
+    "in": lambda actual, expected: actual in expected,
+}
+_QUERY_ORDERING = {"gt", "gte", "lt", "lte"}
+
+
+def _query_conditions(spec: PropertySpec, operations: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    if not operations:
+        raise ActionError(f"filter {spec.name}: expected a non-empty operator mapping")
+    conditions = []
+    for name, value in operations.items():
+        label = f"filter {spec.name}.{name}"
+        if name not in _QUERY_OPERATORS:
+            raise ActionError(f"{label}: unknown operator (allowed: {', '.join(_QUERY_OPERATORS)})")
+        if name == "in":
+            if not isinstance(value, list):
+                raise ActionError(f"{label}: expected a list")
+            value = [None if item is None else _coerce(spec.type, item, label) for item in value]
+        else:
+            if name in _QUERY_ORDERING:
+                if value is None:
+                    raise ActionError(f"{label}: ordering against null is not supported")
+                if spec.type == "boolean":
+                    raise ActionError(f"{label}: ordering a boolean is not supported")
+            value = None if value is None else _coerce(spec.type, value, label)
+        conditions.append((spec.name, name, value))
+    return conditions
+
+
+def _matches_query(row: dict[str, Any], conditions: list[tuple[str, str, Any]]) -> bool:
+    for key, name, expected in conditions:
+        actual = row.get(key)
+        if name in _QUERY_ORDERING and actual is None:
+            return False
+        try:
+            if not _QUERY_OPERATORS[name](actual, expected):
+                return False
+        except TypeError:
+            raise ActionError(f"filter {key}.{name}: stored value cannot be compared") from None
+    return True
 
 
 def _coerce(type_name: str, value: Any, where: str) -> Any:
