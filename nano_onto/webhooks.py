@@ -98,6 +98,7 @@ def backoff(attempts: int) -> timedelta:
 def deliver(engine: Engine, limit: int = 50, sender: Sender = _post,
             now: datetime | None = None) -> list[dict[str, Any]]:
     """Attempt every queued delivery that is due. Returns one ``{id, webhook, status, ...}`` per attempt."""
+    engine.check_version()
     now = now or datetime.now(timezone.utc)
     report = []
     stamp = now.isoformat(timespec="seconds")

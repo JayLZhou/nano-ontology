@@ -143,6 +143,7 @@ class Engine:
         """Load ``{"objects": {Type: [props...]}, "links": [{type, from, to}]}``."""
         counts: dict[str, int] = {}
         with self.store.transaction():
+            self.check_version()
             for type_name, rows in (seed.get("objects") or {}).items():
                 ot = self._object_type(type_name)
                 for row in rows:
