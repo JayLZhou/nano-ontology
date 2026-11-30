@@ -32,6 +32,22 @@ class VersionError(ActionError):
     """The database was last used with a different ontology; run ``nano-onto migrate``."""
 
 
+class QueryPage(list):
+    """One page of objects: a list of property dicts, plus whether ``limit`` cut the result.
+
+    ``truncated`` is true when more rows the caller may see exist after this page.
+    ``next`` is the primary key to pass as ``after`` to read them, or ``None`` on the last page.
+    """
+
+    def __init__(self, rows: list[dict[str, Any]], *, truncated: bool, next: str | None):
+        super().__init__(rows)
+        self.truncated = truncated
+        self.next = next
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"objects": list(self), "truncated": self.truncated, "next": self.next}
+
+
 @dataclass(frozen=True)
 class Actor:
     id: str
@@ -166,15 +182,23 @@ class Engine:
         return ObjectView(self, type_name, str(pk if key is None else key), props)
 
     # ------------------------------------------------------------- reading
-    def query(self, type_name: str, where: dict[str, Any] | None = None, limit: int = 100,
-              actor: Actor | None = None) -> list[dict[str, Any]]:
-        """Objects of a type as ``actor`` may see them (``actor=None``: trusted caller, sees everything).
+    def query(self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100,
+              actor: Actor | None = None, after: Any = None) -> QueryPage:
+        """One page of objects as ``actor`` may see them (``actor=None``: trusted caller, sees everything).
 
-        Rows hidden by ``visible_when`` are left out; properties hidden by
-        ``readable_by`` come back as ``"***"`` and cannot be used as filters.
+        Rows hidden by ``visible_when`` are left out before ``limit`` is applied; properties
+        hidden by ``readable_by`` come back as ``"***"`` and cannot be used as filters.
+        Pages are ordered by primary key. ``after`` is the ``next`` key of the previous page.
+        ``limit=None`` returns every visible row.
         """
         ot = self._object_type(type_name)
         self._check_read(ot, actor)
+        if limit is not None and limit < 1:
+            raise ActionError("limit must be at least 1")
+        if after is None or (isinstance(after, str) and not after.strip()):
+            cursor = None  # a blank cursor is the first page, not "pk > ''"
+        else:
+            cursor = str(_coerce(ot.properties[ot.primary_key].type, after, "after"))
         filters = {}
         for key, value in (where or {}).items():
             spec = ot.properties.get(key)
@@ -184,10 +208,15 @@ class Engine:
                 raise ActionError(f"role {actor.role!r} may not filter on {ot.name}.{key}")  # type: ignore[union-attr]
             filters[key] = None if value is None else _coerce(spec.type, value, f"filter {key}")
         if actor is None or not ot.visible_when:
-            rows = self.store.query(ot.name, filters or None, limit)
+            fetched = self.store.query(ot.name, filters or None, None if limit is None else limit + 1, cursor)
+            truncated = limit is not None and len(fetched) > limit
+            rows = fetched if limit is None else fetched[:limit]
         else:
-            rows = [r for r in self.store.query(ot.name, filters or None, None) if self._visible(ot, r, actor)]
-        return [self._mask(ot, r, actor) for r in rows[:limit]]
+            visible = [r for r in self.store.query(ot.name, filters or None, None, cursor) if self._visible(ot, r, actor)]
+            truncated = limit is not None and len(visible) > limit
+            rows = visible if limit is None else visible[:limit]
+        nxt = str(rows[-1][ot.primary_key]) if truncated else None
+        return QueryPage([self._mask(ot, r, actor) for r in rows], truncated=truncated, next=nxt)
 
     def get(self, type_name: str, pk: str, actor: Actor | None = None) -> dict[str, Any] | None:
         """One object with its outgoing links, or ``None`` if it is missing *or* hidden from ``actor``."""

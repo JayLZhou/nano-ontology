@@ -13,7 +13,7 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 | `validate` | Check an ontology file. Needs no database. |
 | `init [--seed FILE]` | Create the database, stamp it with the ontology, optionally load seed data (`{"objects": {Type: [...]}, "links": [{type, from, to}]}`). |
 | `describe [--actor A --role R]` | Types, properties, links, roles and actions. |
-| `query TYPE [--where k=v ...] [--limit N] [--actor A --role R]` | List objects with exact-match filters. |
+| `query TYPE [--where k=v ...] [--limit N] [--after PK] [--actor A --role R]` | One page of objects, ordered by primary key. The output is `{objects, truncated, next}`; pass `next` as `--after` for the following page. |
 | `get TYPE ID [--actor A --role R]` | One object and its links. |
 | `explain ACTION -p k=v ... --actor A --role R` | Dry-run an action and print the rule trace. |
 | `run ACTION -p k=v ... --actor A --role R` | Execute an action. `--params-json '{...}'` is an alternative to `-p`. |

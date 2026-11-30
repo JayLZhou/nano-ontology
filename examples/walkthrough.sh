@@ -46,8 +46,8 @@ run nano-onto approve "$REQ" $CAROL
 run nano-onto request "$REQ" --json | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["id"], "->", r["status"], "approved by", r["approved_by"])'
 
 step "8. The same question, two answers: read permissions"
-run nano-onto query PurchaseOrder $ALICE --json | python3 -c 'import json, sys; print("alice sees", [p["po_id"] for p in json.load(sys.stdin)])'
-run nano-onto query PurchaseOrder $CAROL --json | python3 -c 'import json, sys; print("carol sees", [p["po_id"] for p in json.load(sys.stdin)])'
+run nano-onto query PurchaseOrder $ALICE --json | python3 -c 'import json, sys; page = json.load(sys.stdin); print("alice sees", [p["po_id"] for p in page["objects"]])'
+run nano-onto query PurchaseOrder $CAROL --json | python3 -c 'import json, sys; page = json.load(sys.stdin); print("carol sees", [p["po_id"] for p in page["objects"]])'
 run nano-onto get Supplier S-001 $ALICE
 fails nano-onto run cancel_purchase_order -p po=PO-0002 $ALICE      # dave's order: to alice it does not exist
 

@@ -10,7 +10,7 @@ import os
 import pytest
 
 from conftest import ALICE, BOB, CAROL, EXAMPLES, make_engine, submit
-from nano_onto import Actor, Engine, Ontology, Store, StoreError, open_store
+from nano_onto import ActionError, Actor, Engine, Ontology, Store, StoreError, open_store
 from nano_onto.migrate import migrate
 
 DANA, FRANK = Actor("dana", "buyer"), Actor("frank", "finance")
@@ -136,7 +136,12 @@ def test_reads_come_from_the_existing_tables(erp):
     assert erp.store.get("PurchaseOrder", "PO-0001")["due"] == "2026-03-01"  # native DATE -> ISO string
     assert erp.store.count("Supplier") == 3
     assert [s["supplier_id"] for s in erp.query("Supplier", {"active": "true"})] == [1, 2]
-    assert [s["name"] for s in erp.query("Supplier", limit=1)] == ["Acme Tools"]
+    page = erp.query("Supplier", limit=1)
+    assert [s["name"] for s in page] == ["Acme Tools"]
+    assert page.truncated is True and page.next == "1"
+    assert [s["supplier_id"] for s in erp.query("Supplier", after=page.next)] == [2, 3]
+    with pytest.raises(ActionError, match="after"):
+        erp.query("Supplier", after="abc")
     assert erp.query("Supplier", {"credit_limit": None}) == []
     assert erp.get("PurchaseOrder", "PO-0001")["links"] == {"supplier": ["2"], "tags": []}
     assert erp.store.links_to("supplier", "2") == ["PO-0001"]

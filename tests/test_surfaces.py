@@ -42,7 +42,7 @@ def test_cli_end_to_end(tmp_path, capsys):
     capsys.readouterr()
     assert main(["query", "PurchaseOrder", *common, "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 3
+    assert len(rows["objects"]) == 3 and rows["truncated"] is False
     assert main(["run", "blacklist_supplier", *common, "--actor", "alice", "--role", "employee",
                  "-p", "supplier=S-001"]) == 2
     assert main(["export-skill", *common, "--out", str(tmp_path / "skill")]) == 0

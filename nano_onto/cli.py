@@ -119,11 +119,12 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("describe", help="show types, links, roles and actions")
     _add_common(p, actor="optional")
 
-    p = sub.add_parser("query", help="list objects of a type (as --actor/--role sees them, if given)")
+    p = sub.add_parser("query", help="list one page of objects (as --actor/--role sees them, if given)")
     _add_common(p, actor="optional")
     p.add_argument("type")
     p.add_argument("--where", action="append", help="key=value (exact match)")
     p.add_argument("--limit", type=int, default=50)
+    p.add_argument("--after", help="primary key returned as next on the previous page")
 
     p = sub.add_parser("get", help="show one object and its links")
     _add_common(p, actor="optional")
@@ -269,7 +270,7 @@ def _main(args) -> int:
         _dump(describe(engine, _reader(args)), args.json)
     elif args.cmd == "query":
         where = _pairs(args.where, "--where")
-        _dump(engine.query(args.type, where or None, args.limit, _reader(args)), args.json)
+        _dump(engine.query(args.type, where or None, args.limit, _reader(args), after=args.after).to_dict(), args.json)
     elif args.cmd == "get":
         obj = engine.get(args.type, args.id, _reader(args))
         if obj is None:

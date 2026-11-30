@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A query that hits its limit reports `truncated` and `next`. `onto_query`, `nano-onto query --after`,
+  and `GET /api/objects` continue from that primary key. Rows the actor may not see are left out
+  before the limit is applied, so a hidden row is not a further page.
+
 ## 0.2.0
 
 Roadmap features:
