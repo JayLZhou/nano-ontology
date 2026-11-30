@@ -502,8 +502,14 @@ class Ontology:
         except expr.ExprError:
             return None
         parts: list[str] = []
-        while isinstance(node, expr.ast.Attribute):
-            parts.append(node.attr)
+        while True:
+            if isinstance(node, expr.ast.Attribute):
+                parts.append(node.attr)
+            elif isinstance(node, expr.ast.Subscript) and isinstance(node.slice, expr.ast.Constant) \
+                    and isinstance(node.slice.value, str):
+                parts.append(node.slice.value)
+            else:
+                break
             node = node.value
         if not isinstance(node, expr.ast.Name):
             return None
