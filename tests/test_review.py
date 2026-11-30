@@ -423,7 +423,7 @@ def test_an_abandoned_claim_is_retried_after_its_lease(engine_factory=make_engin
 def test_skill_never_contains_database_credentials():
     text = render_skill(Ontology.load(EXAMPLES / "procurement" / "ontology.yaml"), "ontology.yaml",
                         "postgresql://onto:s3cr3t@db.internal/erp")
-    assert "s3cr3t" not in text and "--db $NANO_ONTO_DB" in text
+    assert "s3cr3t" not in text and '--db "$NANO_ONTO_DB"' in text
     assert "--db shop.db" in render_skill(Ontology.load(EXAMPLES / "procurement" / "ontology.yaml"), "o.yaml", "shop.db")
 
 

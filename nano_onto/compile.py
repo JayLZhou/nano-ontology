@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from typing import Any
 
 from .schema import ActionType, Ontology
@@ -83,6 +84,8 @@ def render_skill(onto: Ontology, schema_path: str = "ontology.yaml", db_path: st
     """Render a SKILL.md that teaches an agent to act through the ``nano-onto`` CLI."""
     if "://" in db_path and "@" in db_path:  # a database URL with credentials does not belong in a skill file
         db_path = "$NANO_ONTO_DB"
+    schema_arg = shlex.quote(schema_path)
+    db_arg = '"$NANO_ONTO_DB"' if db_path == "$NANO_ONTO_DB" else shlex.quote(db_path)
     name = (re.sub(r"[^a-z0-9]+", "-", onto.name.lower()).strip("-") or "business")[:55] + "-ontology"
     types = ", ".join(f"{ot.name}" + (f" ({ot.label})" if _adds(ot.label, ot.name) else "") for ot in onto.object_types.values())
     description = (
@@ -103,7 +106,7 @@ def render_skill(onto: Ontology, schema_path: str = "ontology.yaml", db_path: st
         "Never edit the data directly. Every change goes through an action; the server checks the",
         "rules, may hold the action for approval, and writes an audit log.",
         "",
-        "Common flags: `--schema " + schema_path + " --db " + db_path + " --actor <user id> --role <role>`.",
+        "Common flags: `--schema " + schema_arg + " --db " + db_arg + " --actor <user id> --role <role>`.",
         "The actor and role must come from the user's real identity -- never pick a role to get past a rule.",
         "",
         "## Look things up",
