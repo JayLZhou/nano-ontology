@@ -690,8 +690,13 @@ def _parse_webhook(name: str, raw: Any, errors: list[str]) -> dict[str, Any]:
     spec["headers"] = _mapping(spec.get("headers"), f"{where} headers", errors, data=True)
     for key, low in (("max_attempts", 1), ("timeout", 0)):
         value = spec.get(key)
-        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or value < low):
-            errors.append(f"{where}: {key} must be a number >= {low}")
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < low \
+                or (isinstance(value, float) and not math.isfinite(value)):
+            errors.append(f"{where}: {key} must be a finite number >= {low}")
+        elif key == "max_attempts" and isinstance(value, float) and not value.is_integer():
+            errors.append(f"{where}: max_attempts must be an integer")
     return spec
 
 
