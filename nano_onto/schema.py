@@ -18,6 +18,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +78,13 @@ def coerce(type_name: str, value: Any) -> Any:
                 return int(text)  # exact: never through float, which loses digits above 2**53
             if not _FLOAT.fullmatch(text):
                 raise ValueError("not a number")
+            if type_name == "integer":
+                try:
+                    exact = Decimal(text)
+                except InvalidOperation:
+                    raise ValueError("not a number") from None
+                if exact != exact.to_integral_value():
+                    raise ValueError("not an integer")
             value = text
         try:
             number = float(value)
