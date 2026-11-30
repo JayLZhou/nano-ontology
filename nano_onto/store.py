@@ -245,10 +245,12 @@ class Store:
     def next_id(self, type_name: str, prefix: str) -> str:
         with self.transaction():
             value = self._bump(type_name)
-            while self.exists(type_name, f"{prefix}{value:04d}"):
+            key = f"{prefix}{value:04d}" if prefix else str(value)
+            while self.exists(type_name, key):
                 value += 1
+                key = f"{prefix}{value:04d}" if prefix else str(value)
             self._set_counter(type_name, value)
-        return f"{prefix}{value:04d}"
+        return key
 
     # ------------------------------------------------------------------ links
     def add_link(self, link: str, from_pk: str, to_pk: str) -> None:
