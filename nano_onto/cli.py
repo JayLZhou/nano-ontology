@@ -236,6 +236,13 @@ def _main(args) -> int:
         )
         return 0
 
+    if args.cmd == "export-skill":
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "SKILL.md").write_text(render_skill(onto, args.schema, args.db), encoding="utf-8")
+        print(f"wrote {out / 'SKILL.md'}")
+        return 0
+
     store = open_store(args.db, onto)
     if args.cmd == "migrate":
         from .migrate import migrate
@@ -365,11 +372,6 @@ def _main(args) -> int:
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
-    elif args.cmd == "export-skill":
-        out = Path(args.out)
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "SKILL.md").write_text(render_skill(engine.onto, args.schema, args.db), encoding="utf-8")
-        print(f"wrote {out / 'SKILL.md'}")
     return 0
 
 
