@@ -483,14 +483,14 @@ class Engine:
                 ot = self._object_type(effect.target)
                 values = {k: _value(v, env) for k, v in effect.values.items()}
                 numeric = ot.properties[ot.primary_key].type in ("integer", "number")
-                pk = values.get(ot.primary_key) or self.store.next_id(
-                    ot.name, "" if numeric else ot.id_prefix or (ot.name[:3].upper() + "-")
-                )
+                pk = values.get(ot.primary_key)
+                if pk is None or pk == "":
+                    pk = self.store.next_id(ot.name, "" if numeric else ot.id_prefix or (ot.name[:3].upper() + "-"))
                 values[ot.primary_key] = pk
-                if self.store.exists(ot.name, pk):
-                    raise ActionError(f"{ot.name} {pk!r} already exists")
                 props = self._coerce_props(ot, values, partial=False)
                 pk = props[ot.primary_key]  # in its declared type: 3, not the generated "0003"
+                if self.store.exists(ot.name, pk):
+                    raise ActionError(f"{ot.name} {pk!r} already exists")
                 self.store.put(ot.name, pk, props)
                 view = ObjectView(self, ot.name, str(pk), props)
                 if effect.alias:
