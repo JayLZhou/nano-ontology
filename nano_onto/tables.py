@@ -37,13 +37,17 @@ class MappedStore(Store):
         self.onto = onto
         self._types = {ot.name: ot for ot in onto.object_types.values() if ot.table}
         self._links = {lt.name: lt for lt in onto.link_types.values() if lt.column or lt.table}
-        for ot in self._types.values():  # fail fast if a table or column is missing
-            self._run(f"SELECT {self._columns(ot)} FROM {ot.table} WHERE 1 = 0")
-        for lt in self._links.values():
-            if lt.column:
-                self._run(f"SELECT {lt.column} FROM {self._types[lt.from_type].table} WHERE 1 = 0")
-            else:
-                self._run(f"SELECT {lt.from_column}, {lt.to_column} FROM {lt.table} WHERE 1 = 0")
+        try:
+            for ot in self._types.values():  # fail fast if a table or column is missing
+                self._run(f"SELECT {self._columns(ot)} FROM {ot.table} WHERE 1 = 0")
+            for lt in self._links.values():
+                if lt.column:
+                    self._run(f"SELECT {lt.column} FROM {self._types[lt.from_type].table} WHERE 1 = 0")
+                else:
+                    self._run(f"SELECT {lt.from_column}, {lt.to_column} FROM {lt.table} WHERE 1 = 0")
+        except BaseException:
+            self.close()
+            raise
 
     # ---------------------------------------------------------------- helpers
     @staticmethod

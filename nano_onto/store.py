@@ -121,9 +121,13 @@ class Store:
         self.dialect, self.conn, self._driver_error = _connect(self.path)
         self.lock = threading.RLock()
         self._depth = 0
-        with self.transaction():
-            for statement in _SCHEMA.split(";"):
-                self._run(statement)
+        try:
+            with self.transaction():
+                for statement in _SCHEMA.split(";"):
+                    self._run(statement)
+        except BaseException:
+            self.close()
+            raise
 
     def close(self) -> None:
         self.conn.close()
