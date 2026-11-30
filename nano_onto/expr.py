@@ -128,6 +128,14 @@ def parse(source: str) -> ast.Expression:
                 )
             if node.keywords:
                 raise ExprError("keyword arguments are not allowed")
+            name = node.func.id
+            if name in ("min", "max"):
+                if not node.args:
+                    raise ExprError(f"{name} requires at least one argument")
+            else:
+                expected = 0 if name == "today" else 1
+                if len(node.args) != expected:
+                    raise ExprError(f"{name} requires exactly {expected} argument(s)")
     return tree
 
 
