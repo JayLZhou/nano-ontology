@@ -38,22 +38,27 @@ class MappedStore(Store):
         self._types = {ot.name: ot for ot in onto.object_types.values() if ot.table}
         self._links = {lt.name: lt for lt in onto.link_types.values() if lt.column or lt.table}
         for ot in self._types.values():  # fail fast if a table or column is missing
-            self._run(f"SELECT {self._columns(ot)} FROM {ot.table} WHERE 1 = 0")
+            self._run(f"SELECT {self._columns(ot)} FROM {self._name(ot.table)} WHERE 1 = 0")
         for lt in self._links.values():
             if lt.column:
-                self._run(f"SELECT {lt.column} FROM {self._types[lt.from_type].table} WHERE 1 = 0")
+                self._run(f"SELECT {self._name(lt.column)} FROM {self._name(self._types[lt.from_type].table)} WHERE 1 = 0")
             else:
-                self._run(f"SELECT {lt.from_column}, {lt.to_column} FROM {lt.table} WHERE 1 = 0")
+                self._run(f"SELECT {self._name(lt.from_column)}, {self._name(lt.to_column)} "
+                          f"FROM {self._name(lt.table)} WHERE 1 = 0")
 
     # ---------------------------------------------------------------- helpers
-    @staticmethod
-    def _columns(ot: ObjectType) -> str:
-        return ", ".join(ot.column(p) for p in ot.properties)
+    def _name(self, name: str) -> str:
+        # Preserve PostgreSQL's existing unquoted case-folding while quoting keywords.
+        return ".".join('"' + (part.lower() if self.dialect == "postgres" else part) + '"'
+                        for part in name.split("."))
+
+    def _columns(self, ot: ObjectType) -> str:
+        return ", ".join(self._name(ot.column(p)) for p in ot.properties)
 
     def _select(self, ot: ObjectType, tail: str, params: tuple | list = ()) -> list[dict[str, Any]]:
         """Rows of a mapped table as ontology properties, coerced to their declared types."""
         with self.lock:
-            rows = self._run(f"SELECT {self._columns(ot)} FROM {ot.table} {tail}", params).fetchall()
+            rows = self._run(f"SELECT {self._columns(ot)} FROM {self._name(ot.table)} {tail}", params).fetchall()
         out = []
         for row in rows:
             props = {}
@@ -72,7 +77,7 @@ class MappedStore(Store):
         return coerce(ot.properties[ot.primary_key].type, pk)
 
     def _pk_filter(self, ot: ObjectType) -> str:
-        return f"{ot.column(ot.primary_key)} = ?"
+        return f"{self._name(ot.column(ot.primary_key))} = ?"
 
     # ---------------------------------------------------------------- objects
     def get(self, type_name: str, pk: str) -> dict[str, Any] | None:
@@ -95,7 +100,7 @@ class MappedStore(Store):
         else:
             names = [p for p in ot.properties if p in props]
             self._run(
-                f"INSERT INTO {ot.table} ({', '.join(ot.column(p) for p in names)}) "
+                f"INSERT INTO {self._name(ot.table)} ({', '.join(self._name(ot.column(p)) for p in names)}) "
                 f"VALUES ({', '.join('?' for _ in names)})",
                 [props[p] for p in names],
             )
@@ -112,8 +117,9 @@ class MappedStore(Store):
     def _write(self, ot: ObjectType, pk: str, changes: dict[str, Any]) -> None:
         names = [p for p in changes if p in ot.properties and p != ot.primary_key]
         if names:
+            assignments = ", ".join(self._name(ot.column(p)) + " = ?" for p in names)
             self._run(
-                f"UPDATE {ot.table} SET {', '.join(ot.column(p) + ' = ?' for p in names)} WHERE {self._pk_filter(ot)}",
+                f"UPDATE {self._name(ot.table)} SET {assignments} WHERE {self._pk_filter(ot)}",
                 [changes[p] for p in names] + [self._key(ot.name, pk)],
             )
 
@@ -121,7 +127,7 @@ class MappedStore(Store):
         ot = self._types.get(type_name)
         if ot is None:
             return super().delete(type_name, pk)
-        self._run(f"DELETE FROM {ot.table} WHERE {self._pk_filter(ot)}", (self._key(type_name, pk),))
+        self._run(f"DELETE FROM {self._name(ot.table)} WHERE {self._pk_filter(ot)}", (self._key(type_name, pk),))
 
     def query(self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100) -> list[dict[str, Any]]:
         ot = self._types.get(type_name)
@@ -131,11 +137,11 @@ class MappedStore(Store):
         for key, value in (where or {}).items():
             if key not in ot.properties:
                 return []
-            conditions.append(f"{ot.column(key)} IS NULL" if value is None else f"{ot.column(key)} = ?")
+            conditions.append(f"{self._name(ot.column(key))} IS NULL" if value is None else f"{self._name(ot.column(key))} = ?")
             params += [] if value is None else [value]
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
-        sql += f" ORDER BY {ot.column(ot.primary_key)}"
+        sql += f" ORDER BY {self._name(ot.column(ot.primary_key))}"
         if limit is not None:
             sql, params = sql + " LIMIT ?", params + [limit]
         return self._select(ot, sql, params)
@@ -144,15 +150,15 @@ class MappedStore(Store):
         ot = self._types.get(type_name)
         if ot is None:
             return super().count(type_name)
-        return self._rows(f"SELECT COUNT(*) AS n FROM {ot.table}")[0]["n"]
+        return self._rows(f"SELECT COUNT(*) AS n FROM {self._name(ot.table)}")[0]["n"]
 
     # ------------------------------------------------------------------ links
     def _fk(self, lt: LinkType) -> tuple[str, str, str]:
         """``(table, from_column, to_column)`` for a mapped link, whichever way it is stored."""
         if lt.column:
             ot = self._types[lt.from_type]
-            return ot.table, ot.column(ot.primary_key), lt.column  # type: ignore[return-value]
-        return lt.table, lt.from_column, lt.to_column  # type: ignore[return-value]
+            return self._name(ot.table), self._name(ot.column(ot.primary_key)), self._name(lt.column)  # type: ignore[return-value]
+        return self._name(lt.table), self._name(lt.from_column), self._name(lt.to_column)  # type: ignore[return-value]
 
     def links_from(self, link: str, from_pk: str) -> list[str]:
         lt = self._links.get(link)
