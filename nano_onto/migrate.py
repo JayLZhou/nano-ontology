@@ -126,6 +126,7 @@ def plan(store: Store, onto: Ontology, drop_removed: bool = False) -> Plan:
                 f" (missing: {', '.join(missing)})" if missing else "")
         out.steps.append(f"close pending request {req['id']} as stale: {reason}")
         out.ops.append(lambda rid=req["id"]: store.update_approval(rid, status="stale"))
+    out.problems = list(dict.fromkeys(out.problems))  # a per-row check can report the same problem many times
     return out
 
 

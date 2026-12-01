@@ -2,9 +2,35 @@
 
 ## Unreleased
 
+Thanks to José (#4) and Rudy Celekli (#5–#24) for the first community contributions.
+
+Queries:
+
 - A query that hits its limit reports `truncated` and `next`. `onto_query`, `nano-onto query --after`,
   and `GET /api/objects` continue from that primary key. Rows the actor may not see are left out
-  before the limit is applied, so a hidden row is not a further page.
+  before the limit is applied, so a hidden row is not a further page. (#4, closes #1)
+- Operator filters: `where` accepts `{"amount": {"gt": 50000}}` and `eq`, `ne`, `gte`, `lt`, `lte`, `in`,
+  in `onto_query`, `nano-onto query --where-json` and the Python API. Properties hidden from the reader
+  cannot be filtered on, so a masked value cannot be found by bisection. (#24, closes #2)
+- **Changed:** `onto_query` and `nano-onto query --json` return `{objects, truncated, next}` instead of a
+  bare list. `Engine.query` still returns a list (with `.truncated` and `.next`).
+
+Fixes:
+
+- Schema: bracket notation in effect targets (#5); `required` must be a boolean (#6); function
+  argument counts checked at load time (#7); webhook limits must be finite (#9).
+- Values: fractional strings no longer round into integer parameters (#8).
+- Engine: an explicit `0` primary key is kept and uniqueness is checked after key coercion (#15);
+  seeding and webhook delivery refuse a stale ontology (#16); later effects see earlier updates made
+  through another reference to the same object (#17).
+- Stores: numeric ids skip existing rows (#12); connections are closed when start-up fails (#13);
+  mapped table and column names are quoted, so names such as `order` or `group` work (#11).
+- Migrations: conflicting property renames are refused (#10); stored links are checked when a link
+  type's endpoints change (#14).
+- MCP: JSON-RPC envelopes are validated (#19); the stdio server recovers from JSON parser limits (#20).
+- CLI and Skills: services stop their webhook worker on exit (#18); Skill paths are shell-quoted (#21);
+  `export-skill` no longer opens the database (#22); `--json` is honoured by `validate`, `init`,
+  `export-skill` and `outbox --retry` (#23).
 
 ## 0.2.0
 
