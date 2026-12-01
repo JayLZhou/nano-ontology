@@ -188,13 +188,15 @@ class MCPServer:
 
     # -------------------------------------------------------------- JSON-RPC
     def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
-        if not isinstance(message, dict):
+        if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
             return _error(None, -32600, "invalid request")
-        method = message.get("method")
+        method = message["method"]
         msg_id = message.get("id")
-        if msg_id is None:  # notification
+        if isinstance(msg_id, bool) or not isinstance(msg_id, (str, int, float, type(None))):
+            return _error(None, -32600, "invalid request")
+        if "id" not in message:  # notification
             return None
-        params = message.get("params") or {}
+        params = message.get("params", {})
         if not isinstance(params, dict):
             return _error(msg_id, -32602, "params must be an object")
         try:
@@ -215,7 +217,7 @@ class MCPServer:
             elif method == "tools/list":
                 result = {"tools": self.list_tools()}
             elif method == "tools/call":
-                arguments = params.get("arguments") or {}
+                arguments = params.get("arguments", {})
                 if not isinstance(arguments, dict):
                     return _error(msg_id, -32602, "arguments must be an object")
                 payload, is_error = self.call_tool(str(params.get("name", "")), arguments)
@@ -241,13 +243,16 @@ class MCPServer:
             except (ValueError, RecursionError):
                 response: dict[str, Any] | None = _error(None, -32700, "parse error")
             else:
-                if isinstance(message, list):  # batch
+                if message == []:
+                    response = _error(None, -32600, "invalid request")
+                elif isinstance(message, list):  # batch
                     replies = [r for r in (self.handle(m) for m in message) if r]
                     if replies:
                         stdout.write(json.dumps(replies, ensure_ascii=False) + "\n")
                         stdout.flush()
                     continue
-                response = self.handle(message)
+                else:
+                    response = self.handle(message)
             if response is not None:
                 stdout.write(json.dumps(response, ensure_ascii=False, default=str) + "\n")
                 stdout.flush()
