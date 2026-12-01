@@ -162,6 +162,8 @@ def _parser() -> argparse.ArgumentParser:
     _add_common(p)
     p.add_argument("--limit", type=int, default=30)
     p.add_argument("--verbose", "-v", action="store_true", help="include parameters, messages and details")
+    p.add_argument("--verify", action="store_true", help="check the hash chain instead of listing rows")
+    p.add_argument("--expect-head", metavar="HASH", help="with --verify: a head hash recorded earlier must still be in the chain")
 
     p = sub.add_parser("migrate", help="review and apply a changed ontology to the database")
     _add_common(p)
@@ -329,6 +331,20 @@ def _main(args) -> int:
             print(f"no approval request {args.request_id!r}", file=sys.stderr)
             return 1
         _dump(req, args.json)
+    elif args.cmd == "audit" and args.verify:
+        report = engine.store.verify_audit(args.expect_head)
+        if args.json:
+            _dump(report, True)
+        else:
+            head = report["head"]
+            print(("ok" if report["ok"] else "TAMPERED") + f": {report['rows']} row(s)"
+                  + (f", {report['unchained']} from before the hash chain" if report["unchained"] else ""))
+            for problem in report["problems"]:
+                print(f"  - {problem}")
+            if head:
+                print(f"head: seq {head['seq']}  {head['hash']}")
+                print("record this head somewhere else; `--verify --expect-head <hash>` later proves the log was not rebuilt")
+        return 0 if report["ok"] else 1
     elif args.cmd == "audit":
         rows = engine.store.audit_log(args.limit)
         if args.json or args.verbose:

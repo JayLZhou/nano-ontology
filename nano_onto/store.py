@@ -9,6 +9,7 @@ can live next to existing tables.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -53,7 +54,8 @@ CREATE TABLE IF NOT EXISTS onto_audit (
     event TEXT NOT NULL,
     action TEXT,
     outcome TEXT NOT NULL,
-    detail TEXT NOT NULL
+    detail TEXT NOT NULL,
+    hash TEXT
 );
 CREATE TABLE IF NOT EXISTS onto_counters (
     name TEXT PRIMARY KEY,
@@ -87,6 +89,16 @@ _PG_LOCK = 7226351  # advisory lock key: one action at a time per database
 
 class StoreError(Exception):
     """The database refused a statement (constraint violation, lock timeout, missing table...)."""
+
+
+GENESIS = "0" * 64  # the "previous hash" of the first chained audit row
+
+
+def _audit_hash(prev: str, seq: int, ts: str, actor: str, role: str, event: str, action: str | None,
+                outcome: str, detail: str) -> str:
+    body = json.dumps([int(seq), ts, actor, role, event, action, outcome, detail], ensure_ascii=False,
+                      separators=(",", ":"))
+    return hashlib.sha256((prev + body).encode("utf-8")).hexdigest()
 
 
 def _now() -> str:
@@ -125,9 +137,17 @@ class Store:
             with self.transaction():
                 for statement in _SCHEMA.split(";"):
                     self._run(statement)
+                self._upgrade()
         except BaseException:
             self.close()
             raise
+
+    def _upgrade(self) -> None:
+        """Bring a database created by an older nano-onto up to the current tables."""
+        with self.lock:
+            columns = {c[0].lower() for c in self._run("SELECT * FROM onto_audit WHERE 1 = 0").description}
+        if "hash" not in columns:  # before 0.3: no hash chain; older rows stay unchained
+            self._run("ALTER TABLE onto_audit ADD COLUMN hash TEXT")
 
     def close(self) -> None:
         self.conn.close()
@@ -342,13 +362,54 @@ class Store:
 
     # ------------------------------------------------------------------ audit
     def log(self, actor: dict[str, str], event: str, action: str | None, outcome: str, detail: Any) -> None:
-        with self.transaction():
+        """Append one audit row, chained to the previous one by its hash (see :meth:`verify_audit`)."""
+        with self.transaction():  # serialized, so the previous hash cannot change underneath us
+            last = self._rows("SELECT hash FROM onto_audit WHERE hash IS NOT NULL ORDER BY seq DESC LIMIT 1")
+            row = (self._bump("onto:audit"), _now(), actor.get("id", "?"), actor.get("role", "?"),
+                   event, action, outcome, _dump(detail))
             self._run(
-                "INSERT INTO onto_audit (seq, ts, actor, role, event, action, outcome, detail) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (self._bump("onto:audit"), _now(), actor.get("id", "?"), actor.get("role", "?"),
-                 event, action, outcome, _dump(detail)),
+                "INSERT INTO onto_audit (seq, ts, actor, role, event, action, outcome, detail, hash) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (*row, _audit_hash(last[0]["hash"] if last else GENESIS, *row)),
             )
+
+    def verify_audit(self, expected_head: str | None = None) -> dict[str, Any]:
+        """Check the audit log's hash chain.
+
+        Every row stores ``sha256(previous hash + the row's content)``. Changing a row, deleting one
+        from the middle or reordering them breaks the chain from that row on; deleting rows from the
+        end shows up against the sequence counter. Someone who can write to the database can still
+        rebuild the whole chain consistently -- pass a ``head`` hash recorded earlier, somewhere they
+        cannot reach, as ``expected_head`` to rule that out.
+        """
+        rows = self._rows("SELECT * FROM onto_audit ORDER BY seq")
+        problems: list[str] = []
+        prev, started, unchained, head = GENESIS, False, 0, None
+        hashes = set()
+        for row in rows:
+            if row["hash"] is None:
+                if started:
+                    problems.append(f"row {row['seq']}: hash removed")
+                else:
+                    unchained += 1  # written before this database had a hash chain
+                continue
+            if started and head is not None and row["seq"] != head["seq"] + 1:
+                problems.append(f"rows {head['seq'] + 1}..{row['seq'] - 1} are missing")
+            started = True
+            fields = (row["seq"], row["ts"], row["actor"], row["role"], row["event"], row["action"],
+                      row["outcome"], row["detail"])
+            if row["hash"] != _audit_hash(prev, *fields):
+                problems.append(f"row {row['seq']}: content or order does not match its hash")
+            prev = row["hash"]
+            hashes.add(row["hash"])
+            head = {"seq": row["seq"], "hash": row["hash"]}
+        counter = self._rows("SELECT value FROM onto_counters WHERE name = ?", ("onto:audit",))
+        last_seq = rows[-1]["seq"] if rows else 0
+        if counter and counter[0]["value"] > last_seq:
+            problems.append(f"rows {last_seq + 1}..{counter[0]['value']} were written and are missing")
+        if expected_head is not None and expected_head not in hashes:
+            problems.append("the recorded head is not in the chain: the log was rewritten or cut back since")
+        return {"ok": not problems, "rows": len(rows), "unchained": unchained, "head": head, "problems": problems}
 
     def audit_log(self, limit: int = 50) -> list[dict[str, Any]]:
         rows = self._rows("SELECT * FROM onto_audit ORDER BY seq DESC LIMIT ?", (limit,))
