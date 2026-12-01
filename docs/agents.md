@@ -20,7 +20,7 @@ Each action in the ontology is one tool. Its description lists the action's allo
 | Tool | What it does |
 |---|---|
 | `onto_describe` | Object types, properties, links, roles and actions, as this actor may see them |
-| `onto_query` | List objects of a type, with exact-match filters; read permissions applied |
+| `onto_query` | List objects of a type, with typed exact, comparison and membership filters; read permissions applied |
 | `onto_get` | One object with its outgoing links |
 | `onto_explain` | Dry-run an action: the outcome and the rule trace, nothing changed |
 | `onto_request_status` | Has a held action happened yet? (`pending` / `executed` / `denied` / `rejected` / `failed` / `stale`) |
@@ -129,6 +129,7 @@ alice = Actor("alice", "employee")
 # call the engine directly ...
 result = engine.execute("submit_purchase_order", {"title": "servers", "amount": 60000, "supplier": "S-002"}, alice)
 rows = engine.query("PurchaseOrder", actor=alice)
+large = engine.query("PurchaseOrder", {"amount": {"gt": 50000}}, actor=alice)
 
 # ... or hand your own agent loop the same tools an MCP client would get
 server = MCPServer(engine, alice)
