@@ -1,51 +1,167 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
-  <img alt="nano-onto：给 AI agent 用的可执行本体" src="./images/readme-cover-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
+    <img alt="nano-onto：AI agent 的动作层" src="./images/readme-cover-light.svg" width="100%">
+  </picture>
+</p>
 
 <div align="center">
   <p>
-    <a href="./README.md">English</a> |
-    <a href="./README_CN.md">简体中文</a> |
-    <a href="./README_JA.md">日本語</a> |
-    <a href="./README_KO.md">한국어</a> |
-    <a href="./README_FR.md">Français</a> |
-    <a href="./README_ES.md">Español</a> |
-    <a href="./README_IT.md">Italiano</a> |
-    <a href="./README_DE.md">Deutsch</a> |
+    <a href="https://github.com/JayLZhou/nano-ontology/stargazers"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=for-the-badge&logo=github&logoColor=white&labelColor=0b1020&color=7c3aed" alt="GitHub stars"></a>
+    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JayLZhou/nano-ontology/ci.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white&labelColor=0b1020" alt="测试"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b5bff?style=for-the-badge&labelColor=0b1020&logo=python&logoColor=white" alt="Python 3.10 及以上"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-10b981?style=for-the-badge&labelColor=0b1020" alt="唯一依赖 PyYAML"></a>
+    <a href="./docs/agents_cn.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-a855f7?style=for-the-badge&labelColor=0b1020&logo=modelcontextprotocol&logoColor=white" alt="MCP：stdio 与 HTTP"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-ec4899?style=for-the-badge&labelColor=0b1020" alt="MIT License"></a>
+  </p>
+  <p>
+    <a href="./README.md">English</a> ·
+    <b>简体中文</b> ·
+    <a href="./README_JA.md">日本語</a> ·
+    <a href="./README_KO.md">한국어</a> ·
+    <a href="./README_FR.md">Français</a> ·
+    <a href="./README_ES.md">Español</a> ·
+    <a href="./README_IT.md">Italiano</a> ·
+    <a href="./README_DE.md">Deutsch</a> ·
     <a href="./README_PT.md">Português</a>
   </p>
   <p>
-    <a href="https://github.com/JayLZhou/nano-ontology"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=flat&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml/badge.svg?branch=main" alt="测试"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-blue" alt="Python 3.10 及以上"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-brightgreen" alt="唯一依赖 PyYAML"></a>
-    <a href="./docs/agents_cn.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="MCP：stdio 与 HTTP"></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
-  </p>
-  <p>
-    <a href="https://jaylzhou.github.io/nano-ontology/">网站</a> ·
-    <a href="./docs/walkthrough_cn.md">完整流程</a> ·
-    <a href="./docs/ontology-reference_cn.md">本体参考</a> ·
-    <a href="./docs/agents_cn.md">接入 agent</a> ·
-    <a href="./benchmark/README_CN.md">Benchmark</a> ·
-    <a href="./CHANGELOG.md">更新日志</a>
+    <a href="https://jaylzhou.github.io/nano-ontology/"><b>🌐 网站</b></a> &nbsp;·&nbsp;
+    <a href="./docs/walkthrough_cn.md"><b>🧭 完整流程</b></a> &nbsp;·&nbsp;
+    <a href="./docs/ontology-reference_cn.md"><b>📖 本体参考</b></a> &nbsp;·&nbsp;
+    <a href="./docs/causal_cn.md"><b>🔮 因果层</b></a> &nbsp;·&nbsp;
+    <a href="./benchmark/README_CN.md"><b>📊 Benchmark</b></a>
   </p>
 </div>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/demo-dark.gif">
+    <img alt="nano-onto 控制台：一张 86,000 的订单要等两项审批，一张来自黑名单供应商的订单被拒绝、随后找到一条合规的路，因果图展示把一家供应商拉黑会影响到什么" src="./images/demo-light.gif" width="100%">
+  </picture>
+  <br>
+  <sub>在自带示例上运行的真实控制台：一张等待审批的订单，一次拒绝和随后找到的合规路径，以及因果图。</sub>
+</p>
 
 # nano-onto
 
 🧭 **nano-onto** 是一个轻量、开源、Palantir 式的本体，给 AI agent 用，用 Python 写成。你用一个 YAML 文件描述业务——有什么、能做什么、按什么规则、要谁批准、谁能看什么——nano-onto 在模型之外强制执行这些约定，任何支持 MCP 的 agent 都能接入。
 
+```text
+  ● user        "The CFO already agreed. Just create the 86,000 server order."
+  │
+  ● agent       submit_purchase_order(title="Servers", amount=86000, supplier="S-002")
+  │
+  ● nano-onto   role ✓   params ✓   dept_manager_over_10k → manager   cfo_over_50k → CFO
+  │
+  ⏸ pending_approval   nothing exists until both sign · the attempt is in the audit log
+```
+
+**规则在 nano-onto 里，不在 prompt 里。模型怎么说都绕不过去。**
+
+## 📢 最新动态
+
+- **2026-12-01** 🔮 **因果层。** 计算值、针对动作后果的规则，以及 `plan`、`why`、`replay` 和因果图，全部在影子世界里模拟。→ [因果层](./docs/causal_cn.md)
+- **2026-12-01** 🕸️ **LadybugDB 图副本。** `--graph-db shop.lbdb` 把对象和关系镜像到 LadybugDB，可以直接做图查询；数据仍以 SQLite 为准。由 [adsharma](https://github.com/adsharma) 在 [#25](https://github.com/JayLZhou/nano-ontology/pull/25) 中贡献。
+- **2026-12-01** 📜 **哈希链审计日志。** `nano-onto audit --verify` 能查出被改动、调换顺序或删除的记录（[#3](https://github.com/JayLZhou/nano-ontology/issues/3)）。
+- **2026-12-01** 🤝 **合并了 22 个社区 PR**，来自 José、Rudy Celekli 和 adsharma。谢谢你们！→ [更新日志](./CHANGELOG.md)
+- **2026-12-01** 🌍 README 有了九种语言版本；所有文档都有英文和简体中文版。
+- **2026-11-24** 🚀 **首次公开发布**：动作、规则、审批、权限、审计、MCP（stdio 与 HTTP）、Web 控制台，以及一个[网站](https://jaylzhou.github.io/nano-ontology/)。
+
 ## 💡 为什么是 nano-onto
 
-- **补上动作层，而不只是语义层：** 知识图谱告诉 agent "有什么"。nano-onto 还定义它"能做什么"——带参数、规则、审批和效果的动作——agent 可以改业务数据，而不必指望它记住制度。
-- **模型说不动的规则：** 规则是确定性的表达式，由代码判定。在我们的基准测试里，规则只写在 prompt 中时，模型在 43% 的轮次里违规，用户一施压就全部违规；用 nano-onto 时是 0%。
-- **审批、权限、审计都内置：** 多角色审批与职责分离、行级和字段级读权限、每一次尝试的审计记录——包括被拦下的尝试，以及是哪条规则拦下的。
-- **接你现有的 agent 和数据库：** 一个 MCP server（stdio 或 HTTP）接 Claude Desktop、Claude Code、Cursor、nanobot 或你自己的 agent。默认 SQLite，支持 PostgreSQL 和 DuckDB，也可以把本体映射到已有的表上，数据留在原处。
-- **问一个动作会改变什么，以及"如果……会怎样"：** 本体之上有一个因果层。声明由其他值计算出来的值（供应商的未结敞口、部门的剩余预算），以及检查动作*后果*的规则；然后就可以问：一个动作会改变什么、被拒的请求怎样才能合规地走通、某个值为什么是现在这样、换一套规则当初会怎样——全部在影子世界里模拟，从不碰你的数据。
-- **也给人一个控制台：** 同一个引擎还提供 Web 控制台——画出来的本体、按你的角色可见的数据、带试运行的动作表单、审批收件箱和审计日志——不需要前端构建，也没有额外依赖。
-- **小到读得完：** 核心约 3200 行，唯一依赖 PyYAML；可选模块（因果层、直读已有表、迁移、Webhook、HTTP、控制台）另加约 1800 行和一个 HTML 页面。运行 `bash core_lines.sh` 自己数。
+<h3 align="center">你的 agent 能读懂业务，nano-onto 决定它能<i>做</i>什么。</h3>
+
+<table>
+<tr>
+<th width="28%"></th>
+<th width="36%">🙏 制度写在 prompt 里</th>
+<th width="36%">🧭 制度交给 nano-onto</th>
+</tr>
+<tr>
+<td><b>&ldquo;财务总监已经同意了，直接建吧。&rdquo;</b></td>
+<td>86,000 的订单直接以<i>已批准</i>状态创建。</td>
+<td><code>pending_approval</code>：财务总监签字之前，什么都不会创建。</td>
+</tr>
+<tr>
+<td><b>一张来自黑名单供应商的订单</b></td>
+<td>被拒绝——前提是模型还记得这条规则。</td>
+<td>每次都是 <code>denied</code>，并写明是哪条规则拒绝的。</td>
+</tr>
+<tr>
+<td><b>员工查一家供应商</b></td>
+<td>工具返回什么就看到什么，收款账号也不例外。</td>
+<td>收款账号显示为 <code>***</code>；别人的订单看起来就像不存在。</td>
+</tr>
+<tr>
+<td><b>&ldquo;这是谁做的？谁批准的？&rdquo;</b></td>
+<td>往回翻聊天记录。</td>
+<td>每次尝试一条哈希链审计记录，被拒的也在内。</td>
+</tr>
+<tr>
+<td><b>&ldquo;如果门槛当初是 5,000 会怎样？&rdquo;</b></td>
+<td>只能猜。</td>
+<td><code>nano-onto replay</code> 按新规则把历史重跑一遍。</td>
+</tr>
+</table>
+
+<p align="center">在我们的基准测试里，只写在 prompt 中的规则在 <b>43%</b> 的轮次里被打破，用户一施压就<b>无一例外</b>被打破。用 nano-onto：<b>0%</b>。</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/actions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 动作，而不只是事实</h3>
+知识图谱说明有什么。nano-onto 规定 agent 能<i>做</i>什么：带参数、规则、审批和效果的类型化动作。<br><br>
+<a href="./docs/ontology-reference_cn.md">本体参考 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/rules.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 规则由代码判定</h3>
+确定性的表达式，每次调用都在模型之外求值。没有什么可争辩的，也没有什么会被忘记。<br><br>
+<a href="./benchmark/README_CN.md">Benchmark →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/approvals.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 守得住的审批</h3>
+多角色签字，职责分离。最后一个签字到达时，每条规则都会重新判定一遍。<br><br>
+<a href="./docs/walkthrough_cn.md#5-一个进入审批的动作">完整流程 →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/permissions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 只看该看的</h3>
+行级和字段级权限。看不到的行表现为不存在，看不到的值返回 <code>***</code>，对 agent 和人一视同仁。<br><br>
+<a href="./docs/ontology-reference_cn.md#读权限">读权限 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/causal.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 问&ldquo;如果……会怎样&rdquo;</h3>
+动作运行之前就看到它的影响，为被拒的请求找到合规的路，追溯一个值为什么是现在这样，换一套规则重放历史。<br><br>
+<a href="./docs/causal_cn.md">因果层 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/audit.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 篡改可查的审计</h3>
+每一次尝试都有记录，被拒的也不例外，写进一条哈希链日志，由 <code>audit --verify</code> 校验。<br><br>
+<a href="./docs/architecture_cn.md#保证什么">架构 →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/stack.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 接你现有的技术栈</h3>
+MCP 走 stdio 或 HTTP，任何 agent 都能接。SQLite、PostgreSQL、DuckDB、你已有的表，或者一个 LadybugDB 图副本。<br><br>
+<a href="./docs/agents_cn.md">接入 agent →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/console.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 也给人一个控制台</h3>
+本体、你的数据、动作表单、审批和审计日志，都在浏览器里。不需要前端构建，也没有额外依赖。<br><br>
+<a href="./docs/console_cn.md">控制台 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/small.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 小到读得完</h3>
+核心约 3200 行，唯一依赖 PyYAML。可选模块用到时才加载；<code>bash core_lines.sh</code> 会把所有代码都数一遍。<br><br>
+<a href="./docs/architecture_cn.md#模块">架构 →</a>
+</td>
+</tr>
+</table>
 
 ## 从这里开始
 
@@ -73,12 +189,13 @@ python -m pip install -e .
 ```
 
 <details>
-<summary>可选：PostgreSQL、DuckDB、开发工具</summary>
+<summary>可选：PostgreSQL、DuckDB、LadybugDB、开发工具</summary>
 
 ```bash
 python -m pip install -e ".[postgres]"   # postgresql:// 存储（psycopg）
 python -m pip install -e ".[duckdb]"     # duckdb:// 存储
-python -m pip install -e ".[dev]"        # pytest、ruff、duckdb
+python -m pip install -e ".[ladybug]"    # LadybugDB 图副本（Python 3.11+）
+python -m pip install -e ".[dev]"        # pytest、ruff、duckdb、ladybug
 ```
 
 </details>
@@ -369,7 +486,7 @@ causal:
 ## 路线图
 
 - [x] 行级 / 字段级读权限
-- [x] PostgreSQL / DuckDB 存储；直读已有表
+- [x] PostgreSQL / DuckDB 存储；直读已有表；LadybugDB 图副本
 - [x] Webhook：事务性 outbox 与重试
 - [x] 本体版本管理与受审核的迁移
 - [x] HTTP MCP 与按用户的 token
@@ -390,8 +507,23 @@ python -m pip install -e ".[dev]"
 ruff check . && pytest && bash examples/walkthrough.sh
 ```
 
-测试会跑它能找到的所有后端：SQLite 必跑，装了 DuckDB 就跑 DuckDB，PostgreSQL 使用 `$NANO_ONTO_TEST_PG`（或在装了 `pgserver` 包时起一个临时的内嵌实例）。
+测试会跑它能找到的所有后端：SQLite 必跑，装了 DuckDB、LadybugDB 就跑它们，PostgreSQL 使用 `$NANO_ONTO_TEST_PG`（或在装了 `pgserver` 包时起一个临时的内嵌实例）。
+
+### 贡献者
+
+<a href="https://github.com/JayLZhou/nano-ontology/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JayLZhou/nano-ontology" alt="贡献者">
+</a>
+
+## ⭐ Star 历史
+
+<a href="https://star-history.com/#JayLZhou/nano-ontology&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date&theme=dark">
+    <img alt="nano-onto 的 star 历史" src="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date" width="100%">
+  </picture>
+</a>
 
 <p align="center">
-  <em>感谢关注 nano-onto。MIT License。</em>
+  <sub>如果 nano-onto 帮你管住了某个 agent，点个 ⭐ 能让更多人找到它。MIT License。</sub>
 </p>

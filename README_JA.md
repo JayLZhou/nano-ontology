@@ -1,51 +1,167 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
-  <img alt="nano-onto：AI エージェントのための実行可能なオントロジー" src="./images/readme-cover-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
+    <img alt="nano-onto：AI エージェントのためのアクションレイヤー" src="./images/readme-cover-light.svg" width="100%">
+  </picture>
+</p>
 
 <div align="center">
   <p>
-    <a href="./README.md">English</a> |
-    <a href="./README_CN.md">简体中文</a> |
-    <a href="./README_JA.md">日本語</a> |
-    <a href="./README_KO.md">한국어</a> |
-    <a href="./README_FR.md">Français</a> |
-    <a href="./README_ES.md">Español</a> |
-    <a href="./README_IT.md">Italiano</a> |
-    <a href="./README_DE.md">Deutsch</a> |
+    <a href="https://github.com/JayLZhou/nano-ontology/stargazers"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=for-the-badge&logo=github&logoColor=white&labelColor=0b1020&color=7c3aed" alt="GitHub スター"></a>
+    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JayLZhou/nano-ontology/ci.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white&labelColor=0b1020" alt="テストスイート"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b5bff?style=for-the-badge&labelColor=0b1020&logo=python&logoColor=white" alt="Python 3.10 以降"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-10b981?style=for-the-badge&labelColor=0b1020" alt="依存関係は PyYAML のみ"></a>
+    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-a855f7?style=for-the-badge&labelColor=0b1020&logo=modelcontextprotocol&logoColor=white" alt="stdio と HTTP による MCP"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-ec4899?style=for-the-badge&labelColor=0b1020" alt="MIT ライセンス"></a>
+  </p>
+  <p>
+    <a href="./README.md">English</a> ·
+    <a href="./README_CN.md">简体中文</a> ·
+    <b>日本語</b> ·
+    <a href="./README_KO.md">한국어</a> ·
+    <a href="./README_FR.md">Français</a> ·
+    <a href="./README_ES.md">Español</a> ·
+    <a href="./README_IT.md">Italiano</a> ·
+    <a href="./README_DE.md">Deutsch</a> ·
     <a href="./README_PT.md">Português</a>
   </p>
   <p>
-    <a href="https://github.com/JayLZhou/nano-ontology"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=flat&logo=github" alt="GitHub スター"></a>
-    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml/badge.svg?branch=main" alt="テストスイート"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-blue" alt="Python 3.10 以降"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-brightgreen" alt="依存関係は PyYAML のみ"></a>
-    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="stdio と HTTP による MCP"></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT ライセンス"></a>
-  </p>
-  <p>
-    <a href="https://jaylzhou.github.io/nano-ontology/">ウェブサイト</a> ·
-    <a href="./docs/walkthrough.md">ウォークスルー</a> ·
-    <a href="./docs/ontology-reference.md">オントロジーリファレンス</a> ·
-    <a href="./docs/agents.md">エージェントを接続する</a> ·
-    <a href="./benchmark/README.md">ベンチマーク</a> ·
-    <a href="./CHANGELOG.md">変更履歴</a>
+    <a href="https://jaylzhou.github.io/nano-ontology/"><b>🌐 ウェブサイト</b></a> &nbsp;·&nbsp;
+    <a href="./docs/walkthrough.md"><b>🧭 ウォークスルー</b></a> &nbsp;·&nbsp;
+    <a href="./docs/ontology-reference.md"><b>📖 オントロジーリファレンス</b></a> &nbsp;·&nbsp;
+    <a href="./docs/causal.md"><b>🔮 因果レイヤー</b></a> &nbsp;·&nbsp;
+    <a href="./benchmark/README.md"><b>📊 ベンチマーク</b></a>
   </p>
 </div>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/demo-dark.gif">
+    <img alt="nano-onto のコンソール：86,000 の発注が 2 つの承認待ちで保留され、ブラックリストに載ったサプライヤーへの発注は拒否されたうえで許可された通し方が見つかり、因果グラフはサプライヤーをブラックリストに載せると何に影響しうるかを示す" src="./images/demo-light.gif" width="100%">
+  </picture>
+  <br>
+  <sub>同梱のサンプルで動かした実際のコンソール：承認待ちで保留される発注、拒否とそれを通す許可された方法、そして因果グラフ。</sub>
+</p>
 
 # nano-onto
 
 🧭 **nano-onto** は、Python で書かれた、AI エージェントのための軽量でオープンソースな Palantir スタイルのオントロジーです。ビジネスを 1 つの YAML ファイルで記述します — 何が存在し、何が起こりうるのか、どのルールのもとで、誰の承認を得て、誰が何を見てよいのか。nano-onto はそれをモデルの外側で強制し、MCP に対応したあらゆるエージェントで利用できます。
 
+```text
+  ● user        "The CFO already agreed. Just create the 86,000 server order."
+  │
+  ● agent       submit_purchase_order(title="Servers", amount=86000, supplier="S-002")
+  │
+  ● nano-onto   role ✓   params ✓   dept_manager_over_10k → manager   cfo_over_50k → CFO
+  │
+  ⏸ pending_approval   nothing exists until both sign · the attempt is in the audit log
+```
+
+**ルールがあるのはプロンプトではなく nano-onto の中です。モデルがどう言いくるめても突破できません。**
+
+## 📢 ニュース
+
+- **2026-12-01** 🔮 **因果レイヤー。** 計算される値、アクションの結果に対するルール、そして `plan`、`why`、`replay` と因果グラフ。すべてシャドウワールドの中でシミュレートされます。→ [因果レイヤー](./docs/causal.md)
+- **2026-12-01** 🕸️ **LadybugDB グラフレプリカ。** `--graph-db shop.lbdb` を指定すると、オブジェクトとリンクが LadybugDB にミラーリングされ、ネイティブのグラフクエリが使えます。正本（system of record）は引き続き SQLite です。[adsharma](https://github.com/adsharma) さんが [#25](https://github.com/JayLZhou/nano-ontology/pull/25) で貢献してくれました。
+- **2026-12-01** 📜 **ハッシュチェーンで連結された監査ログ。** `nano-onto audit --verify` で、編集・並べ替え・削除された行を検出できます（[#3](https://github.com/JayLZhou/nano-ontology/issues/3)）。
+- **2026-12-01** 🤝 José、Rudy Celekli、adsharma の各氏から寄せられた **22 件のコミュニティのプルリクエストをマージ**しました。ありがとうございます！→ [変更履歴](./CHANGELOG.md)
+- **2026-12-01** 🌍 README は 9 言語に、すべてのドキュメントは英語と簡体字中国語で読めるようになりました。
+- **2026-11-24** 🚀 **初の公開リリース**：アクション、ルール、承認、権限、監査、stdio と HTTP による MCP、Web コンソール、そして[ウェブサイト](https://jaylzhou.github.io/nano-ontology/)。
+
 ## 💡 nano-onto を選ぶ理由
 
-- **セマンティックレイヤーだけでなく、アクションレイヤーも:** ナレッジグラフはエージェントに「何が存在するか」を伝えます。nano-onto はさらに、エージェントが「何を*してよいか*」も定義します — パラメータ、ルール、承認、エフェクトを持つ型付きのアクションです。そのため、ポリシーを覚えていることをエージェントに期待しなくても、業務データの変更を任せられます。
-- **モデルが言いくるめて突破できないルール:** ルールはコードがチェックする決定的な式です。私たちのベンチマークでは、ルールがプロンプトの中にしかない場合、モデルは 43% のエピソードでルールを破り、ユーザーが強く求めたエピソードではすべてで破りました。nano-onto を介した場合は 0% です。
-- **承認・権限・監査を内蔵:** 職務分掌を伴う複数ロールの承認、行レベルおよびプロパティレベルの読み取り権限、そしてすべての試行の監査ログ — 拒否された試行も、それを拒否したルールとともに記録されます。
-- **手持ちのエージェントとデータベースで動作:** 1 つの MCP サーバー（stdio または HTTP）で、Claude Desktop、Claude Code、Cursor、nanobot、あるいは独自のエージェントに対応します。デフォルトは SQLite で、PostgreSQL と DuckDB もサポートしています。オントロジーを既存のテーブルにマッピングし、データを元の場所に置いたまま使うこともできます。
-- **アクションが何を変えるか、そして「もし〜なら」を問える:** オントロジーの上に因果レイヤーがあります。他の値から計算される値（サプライヤーへの未決済のエクスポージャー、部門の残り予算など）と、アクションの*結果*をチェックするルールを宣言します。すると、アクションが何を変えるのか、拒否されたリクエストをどうすれば通せるのか、ある値がなぜその値になっているのか、別のルールのもとでは何が起きていたのかを問えるようになります。すべて、データには一切触れないシャドウワールドの中でシミュレートされます。
-- **人間向けのコンソールも:** 同じエンジンが Web コンソールも提供します — 図示されたオントロジー、自分のロールで見てよい範囲のデータ、ドライラン付きのアクションフォーム、承認の受信箱、監査ログ。フロントエンドのビルドも追加の依存関係も不要です。
-- **読み切れる小ささ:** コアは約 3,200 行で、依存関係は 1 つ（PyYAML）だけです。オプションのモジュール — 因果レイヤー、read-through、マイグレーション、Webhook、HTTP、コンソール — を加えても、増えるのは約 1,800 行と HTML ページ 1 枚です。`bash core_lines.sh` を実行すれば自分で数えられます。
+<h3 align="center">エージェントはビジネスを読めます。何を<i>してよいか</i>を決めるのは nano-onto です。</h3>
+
+<table>
+<tr>
+<th width="28%"></th>
+<th width="36%">🙏 ポリシーをプロンプトに書く</th>
+<th width="36%">🧭 ポリシーを nano-onto に置く</th>
+</tr>
+<tr>
+<td><b>「CFO はもう了承しています。とにかく作成してください。」</b></td>
+<td>86,000 の発注書が<i>承認済み</i>として作成される。</td>
+<td><code>pending_approval</code>：CFO が署名するまで何も作成されない。</td>
+</tr>
+<tr>
+<td><b>ブラックリストに載ったサプライヤーへの発注</b></td>
+<td>拒否される。モデルがルールを覚えていれば。</td>
+<td>毎回 <code>denied</code>。拒否したルールも示される。</td>
+</tr>
+<tr>
+<td><b>従業員がサプライヤーを照会する</b></td>
+<td>ツールが返すものがそのまま見える。銀行口座も含めて。</td>
+<td>銀行口座は <code>***</code>。他人の発注書は存在しないように見える。</td>
+</tr>
+<tr>
+<td><b>「誰がやったのか、誰が許可したのか？」</b></td>
+<td>チャットをさかのぼって探す。</td>
+<td>試行ごとにハッシュチェーンで連結された監査行が 1 件。拒否も含む。</td>
+</tr>
+<tr>
+<td><b>「しきい値が 5,000 だったらどうなっていた？」</b></td>
+<td>推測するしかない。</td>
+<td><code>nano-onto replay</code> が新しいルールのもとで履歴を再実行する。</td>
+</tr>
+</table>
+
+<p align="center">私たちのベンチマークでは、プロンプトだけに書いたルールは <b>43%</b> のエピソードで破られ、ユーザーが強く求めたエピソードでは<b>すべて</b>で破られました。nano-onto を介した場合は <b>0%</b> です。</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/actions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 事実だけでなく、アクションを</h3>
+ナレッジグラフは何が存在するかを伝えます。nano-onto は、エージェントが何を<i>してよいか</i>を定めます。パラメータ、ルール、承認、エフェクトを持つ型付きのアクションです。<br><br>
+<a href="./docs/ontology-reference.md">オントロジーリファレンス →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/rules.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; コードがチェックするルール</h3>
+決定的な式を、呼び出しのたびにモデルの外側で評価します。言い争う余地も、忘れられる余地もありません。<br><br>
+<a href="./benchmark/README.md">ベンチマーク →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/approvals.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 崩れない承認</h3>
+職務分掌を伴う複数ロールの承認。最後の署名が届いた時点で、すべてのルールがもう一度チェックされます。<br><br>
+<a href="./docs/walkthrough.md#5-an-action-held-for-approval">ウォークスルー →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/permissions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 見るべき人にだけ見せる</h3>
+行レベルとプロパティレベルの権限。隠された行は存在しないように見え、隠された値は <code>***</code> として返ります。エージェントにも人間にも同じように。<br><br>
+<a href="./docs/ontology-reference.md#read-permissions">読み取り権限 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/causal.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 「もし〜なら」を問う</h3>
+実行前にアクションの影響を確かめ、拒否を通り抜ける許可された方法を見つけ、値がなぜその値なのかをたどり、別のルールのもとで履歴を再生できます。<br><br>
+<a href="./docs/causal.md">因果レイヤー →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/audit.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 改ざんを検知できる監査</h3>
+拒否されたものも含め、すべての試行がハッシュチェーンで連結されたログに記録され、<code>audit --verify</code> がそれを検証します。<br><br>
+<a href="./docs/architecture.md#what-is-guaranteed">アーキテクチャ →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/stack.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 手持ちのスタックにそのまま</h3>
+stdio または HTTP の MCP で、どんなエージェントからも使えます。SQLite、PostgreSQL、DuckDB、既存のテーブル、あるいは LadybugDB のグラフレプリカ。<br><br>
+<a href="./docs/agents.md">エージェントを接続する →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/console.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 人間向けのコンソール</h3>
+オントロジー、データ、アクションフォーム、承認、監査ログをブラウザで。フロントエンドのビルドも追加の依存関係も不要です。<br><br>
+<a href="./docs/console.md">コンソール →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/small.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 読み切れる小ささ</h3>
+コアは約 3,200 行で、依存関係は 1 つ（PyYAML）だけです。オプションのモジュールは使うときにだけ読み込まれ、<code>bash core_lines.sh</code> ですべて数えられます。<br><br>
+<a href="./docs/architecture.md#modules">アーキテクチャ →</a>
+</td>
+</tr>
+</table>
 
 ## ここから始める
 
@@ -73,12 +189,13 @@ python -m pip install -e .
 ```
 
 <details>
-<summary>オプションの追加機能：PostgreSQL、DuckDB、開発ツール</summary>
+<summary>オプションの追加機能：PostgreSQL、DuckDB、LadybugDB、開発ツール</summary>
 
 ```bash
 python -m pip install -e ".[postgres]"   # postgresql:// stores (psycopg)
 python -m pip install -e ".[duckdb]"     # duckdb:// stores
-python -m pip install -e ".[dev]"        # pytest, ruff, duckdb
+python -m pip install -e ".[ladybug]"    # LadybugDB graph replica (Python 3.11+)
+python -m pip install -e ".[dev]"        # pytest, ruff, duckdb, ladybug
 ```
 
 </details>
@@ -370,7 +487,7 @@ causal:
 ## ロードマップ
 
 - [x] 行レベルおよびプロパティレベルの読み取り権限
-- [x] PostgreSQL と DuckDB のストア、既存テーブルへの read-through
+- [x] PostgreSQL と DuckDB のストア、既存テーブルへの read-through、LadybugDB のグラフレプリカ
 - [x] トランザクショナルアウトボックスとリトライを備えた Webhook
 - [x] オントロジーのバージョン管理とレビューを経たマイグレーション
 - [x] ユーザーごとのトークンによる HTTP 経由の MCP
@@ -391,8 +508,23 @@ python -m pip install -e ".[dev]"
 ruff check . && pytest && bash examples/walkthrough.sh
 ```
 
-テストスイートは、見つかったすべてのバックエンドで実行されます。SQLite は常に、DuckDB はインストールされていれば、PostgreSQL は `$NANO_ONTO_TEST_PG` に対して（または `pgserver` パッケージがインストールされていれば使い捨ての組み込みサーバーに対して）実行されます。
+テストスイートは、見つかったすべてのバックエンドで実行されます。SQLite は常に、DuckDB と LadybugDB はインストールされていれば、PostgreSQL は `$NANO_ONTO_TEST_PG` に対して（または `pgserver` パッケージがインストールされていれば使い捨ての組み込みサーバーに対して）実行されます。
+
+### コントリビューター
+
+<a href="https://github.com/JayLZhou/nano-ontology/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JayLZhou/nano-ontology" alt="コントリビューター">
+</a>
+
+## ⭐ スター履歴
+
+<a href="https://star-history.com/#JayLZhou/nano-ontology&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date&theme=dark">
+    <img alt="nano-onto のスター履歴" src="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date" width="100%">
+  </picture>
+</a>
 
 <p align="center">
-  <em>nano-onto をご覧いただきありがとうございます。MIT ライセンス。</em>
+  <sub>nano-onto があなたのエージェントにルールを守らせているなら、⭐ をひとつ付けていただけると、ほかの人にも見つけてもらいやすくなります。MIT ライセンス。</sub>
 </p>

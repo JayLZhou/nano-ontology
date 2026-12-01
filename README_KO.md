@@ -1,51 +1,167 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
-  <img alt="nano-onto: AI 에이전트를 위한 실행 가능한 온톨로지" src="./images/readme-cover-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
+    <img alt="nano-onto: AI 에이전트를 위한 액션 레이어" src="./images/readme-cover-light.svg" width="100%">
+  </picture>
+</p>
 
 <div align="center">
   <p>
-    <a href="./README.md">English</a> |
-    <a href="./README_CN.md">简体中文</a> |
-    <a href="./README_JA.md">日本語</a> |
-    <a href="./README_KO.md">한국어</a> |
-    <a href="./README_FR.md">Français</a> |
-    <a href="./README_ES.md">Español</a> |
-    <a href="./README_IT.md">Italiano</a> |
-    <a href="./README_DE.md">Deutsch</a> |
+    <a href="https://github.com/JayLZhou/nano-ontology/stargazers"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=for-the-badge&logo=github&logoColor=white&labelColor=0b1020&color=7c3aed" alt="GitHub 스타"></a>
+    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JayLZhou/nano-ontology/ci.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white&labelColor=0b1020" alt="테스트 스위트"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b5bff?style=for-the-badge&labelColor=0b1020&logo=python&logoColor=white" alt="Python 3.10 이상"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-10b981?style=for-the-badge&labelColor=0b1020" alt="의존성은 PyYAML 하나"></a>
+    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-a855f7?style=for-the-badge&labelColor=0b1020&logo=modelcontextprotocol&logoColor=white" alt="stdio 및 HTTP 기반 MCP"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-ec4899?style=for-the-badge&labelColor=0b1020" alt="MIT 라이선스"></a>
+  </p>
+  <p>
+    <a href="./README.md">English</a> ·
+    <a href="./README_CN.md">简体中文</a> ·
+    <a href="./README_JA.md">日本語</a> ·
+    <b>한국어</b> ·
+    <a href="./README_FR.md">Français</a> ·
+    <a href="./README_ES.md">Español</a> ·
+    <a href="./README_IT.md">Italiano</a> ·
+    <a href="./README_DE.md">Deutsch</a> ·
     <a href="./README_PT.md">Português</a>
   </p>
   <p>
-    <a href="https://github.com/JayLZhou/nano-ontology"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=flat&logo=github" alt="GitHub 스타"></a>
-    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml/badge.svg?branch=main" alt="테스트 스위트"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-blue" alt="Python 3.10 이상"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-brightgreen" alt="의존성은 PyYAML 하나"></a>
-    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="stdio 및 HTTP 기반 MCP"></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT 라이선스"></a>
-  </p>
-  <p>
-    <a href="https://jaylzhou.github.io/nano-ontology/">웹사이트</a> ·
-    <a href="./docs/walkthrough.md">워크스루</a> ·
-    <a href="./docs/ontology-reference.md">온톨로지 레퍼런스</a> ·
-    <a href="./docs/agents.md">에이전트 연결</a> ·
-    <a href="./benchmark/README.md">벤치마크</a> ·
-    <a href="./CHANGELOG.md">변경 이력</a>
+    <a href="https://jaylzhou.github.io/nano-ontology/"><b>🌐 웹사이트</b></a> &nbsp;·&nbsp;
+    <a href="./docs/walkthrough.md"><b>🧭 워크스루</b></a> &nbsp;·&nbsp;
+    <a href="./docs/ontology-reference.md"><b>📖 온톨로지 레퍼런스</b></a> &nbsp;·&nbsp;
+    <a href="./docs/causal.md"><b>🔮 인과 레이어</b></a> &nbsp;·&nbsp;
+    <a href="./benchmark/README.md"><b>📊 벤치마크</b></a>
   </p>
 </div>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/demo-dark.gif">
+    <img alt="nano-onto 콘솔: 86,000짜리 주문이 두 건의 승인을 기다리며 보류되고, 블랙리스트에 오른 공급업체의 주문은 거부된 뒤 허용된 우회 경로가 제시되며, 인과 그래프는 공급업체를 블랙리스트에 올리면 무엇이 영향을 받을 수 있는지 보여 준다" src="./images/demo-light.gif" width="100%">
+  </picture>
+  <br>
+  <sub>번들 예제로 실행한 실제 콘솔: 승인 대기로 보류된 주문, 거부와 허용된 우회 경로, 그리고 인과 그래프.</sub>
+</p>
 
 # nano-onto
 
 🧭 **nano-onto**는 Python으로 작성된, AI 에이전트를 위한 가볍고 오픈 소스인 Palantir 스타일의 온톨로지입니다. 비즈니스를 하나의 YAML 파일로 기술합니다. 무엇이 존재하는지, 무엇이 일어날 수 있는지, 어떤 규칙에 따라, 누구의 승인을 받아, 누가 무엇을 볼 수 있는지를 적으면, nano-onto가 이를 모델 바깥에서 강제합니다. MCP를 지원하는 모든 에이전트에서 사용할 수 있습니다.
 
+```text
+  ● user        "The CFO already agreed. Just create the 86,000 server order."
+  │
+  ● agent       submit_purchase_order(title="Servers", amount=86000, supplier="S-002")
+  │
+  ● nano-onto   role ✓   params ✓   dept_manager_over_10k → manager   cfo_over_50k → CFO
+  │
+  ⏸ pending_approval   nothing exists until both sign · the attempt is in the audit log
+```
+
+**규칙은 프롬프트가 아니라 nano-onto 안에 있습니다. 모델이 어떻게 말하든 우회할 수 없습니다.**
+
+## 📢 소식
+
+- **2026-12-01** 🔮 **인과 레이어.** 계산되는 값, 액션의 결과에 대한 규칙, 그리고 `plan`, `why`, `replay`와 인과 그래프. 모두 섀도 월드에서 시뮬레이션됩니다. → [인과 레이어](./docs/causal.md)
+- **2026-12-01** 🕸️ **LadybugDB 그래프 레플리카.** `--graph-db shop.lbdb`를 지정하면 객체와 링크가 LadybugDB로 미러링되어 네이티브 그래프 쿼리를 쓸 수 있으며, 원본 데이터(system of record)는 계속 SQLite가 맡습니다. [adsharma](https://github.com/adsharma)님이 [#25](https://github.com/JayLZhou/nano-ontology/pull/25)에서 기여해 주셨습니다.
+- **2026-12-01** 📜 **해시 체인으로 연결된 감사 로그.** `nano-onto audit --verify`가 수정되거나 순서가 바뀌거나 삭제된 행을 찾아냅니다([#3](https://github.com/JayLZhou/nano-ontology/issues/3)).
+- **2026-12-01** 🤝 José, Rudy Celekli, adsharma가 보내 준 **커뮤니티 풀 리퀘스트 22개를 병합**했습니다. 감사합니다! → [변경 이력](./CHANGELOG.md)
+- **2026-12-01** 🌍 README는 9개 언어로, 모든 문서는 영어와 중국어 간체로 제공됩니다.
+- **2026-11-24** 🚀 **첫 공개 릴리스**: 액션, 규칙, 승인, 권한, 감사, stdio 및 HTTP 기반 MCP, 웹 콘솔, 그리고 [웹사이트](https://jaylzhou.github.io/nano-ontology/).
+
 ## 💡 왜 nano-onto인가
 
-- **시맨틱 레이어만이 아니라 액션 레이어까지:** 지식 그래프는 에이전트에게 무엇이 존재하는지 알려 줍니다. nano-onto는 에이전트가 무엇을 *해도 되는지*까지 정의합니다. 파라미터, 규칙, 승인, 효과(effect)를 갖춘 타입이 있는 액션입니다. 따라서 에이전트가 정책을 기억해 주리라 믿지 않고도 업무 데이터 변경을 맡길 수 있습니다.
-- **모델이 말로 우회할 수 없는 규칙:** 규칙은 코드가 검사하는 결정적인 표현식입니다. 저희 벤치마크에서 규칙이 프롬프트에만 있을 때 모델은 43%의 에피소드에서 규칙을 어겼고, 사용자가 압박한 에피소드에서는 모두 어겼습니다. nano-onto를 거치면 0%였습니다.
-- **승인, 권한, 감사 기능 내장:** 직무 분리를 갖춘 다중 역할 승인, 행 단위 및 속성 단위 읽기 권한, 그리고 모든 시도에 대한 감사 로그를 제공합니다. 거부된 시도도 이를 거부한 규칙과 함께 기록됩니다.
-- **지금 쓰는 에이전트와 데이터베이스 그대로:** 하나의 MCP 서버(stdio 또는 HTTP)로 Claude Desktop, Claude Code, Cursor, nanobot 또는 직접 만든 에이전트를 지원합니다. 기본값은 SQLite이며 PostgreSQL과 DuckDB도 지원합니다. 온톨로지를 기존 테이블에 매핑하고 데이터를 원래 자리에 둔 채 사용할 수도 있습니다.
-- **액션이 무엇을 바꿀지, 그리고 "만약 ~라면"을 묻기:** 온톨로지 위에 인과 레이어가 있습니다. 다른 값에서 계산되는 값(공급업체에 대한 미결 노출액, 부서의 남은 예산)과 액션의 *결과*를 검사하는 규칙을 선언하세요. 그러면 액션이 무엇을 바꾸는지, 거부된 요청을 어떻게 하면 통과시킬 수 있는지, 어떤 값이 왜 지금의 값인지, 다른 규칙 아래였다면 무슨 일이 일어났을지 물어볼 수 있습니다. 모두 데이터를 전혀 건드리지 않는 섀도 월드에서 시뮬레이션됩니다.
-- **사람을 위한 콘솔도:** 같은 엔진이 웹 콘솔도 제공합니다. 시각화된 온톨로지, 내 역할로 볼 수 있는 범위의 데이터, 드라이 런이 가능한 액션 폼, 승인 수신함, 감사 로그를 프런트엔드 빌드나 추가 의존성 없이 사용할 수 있습니다.
-- **끝까지 읽을 수 있을 만큼 작은 코드:** 코어는 약 3,200줄이며 의존성은 하나(PyYAML)뿐입니다. 선택 모듈(인과 레이어, read-through, 마이그레이션, Webhook, HTTP, 콘솔)을 더해도 약 1,800줄과 HTML 페이지 하나가 늘어날 뿐입니다. `bash core_lines.sh`를 실행해 직접 세어 볼 수 있습니다.
+<h3 align="center">에이전트는 비즈니스를 읽을 수 있습니다. 무엇을 <i>해도 되는지</i>는 nano-onto가 정합니다.</h3>
+
+<table>
+<tr>
+<th width="28%"></th>
+<th width="36%">🙏 프롬프트에 둔 정책</th>
+<th width="36%">🧭 nano-onto에 둔 정책</th>
+</tr>
+<tr>
+<td><b>&ldquo;CFO가 이미 동의했어요. 그냥 만들어 주세요.&rdquo;</b></td>
+<td>86,000짜리 주문이 <i>승인됨</i> 상태로 생성됩니다.</td>
+<td><code>pending_approval</code>: CFO가 서명하기 전까지 아무것도 생성되지 않습니다.</td>
+</tr>
+<tr>
+<td><b>블랙리스트에 오른 공급업체의 주문</b></td>
+<td>모델이 규칙을 기억한다면 거부됩니다.</td>
+<td>매번 <code>denied</code>, 거부한 규칙과 함께.</td>
+</tr>
+<tr>
+<td><b>직원이 공급업체를 조회</b></td>
+<td>도구가 반환하는 것은 무엇이든 보입니다. 은행 계좌까지.</td>
+<td>은행 계좌는 <code>***</code>, 다른 사람의 주문은 없는 것처럼 보입니다.</td>
+</tr>
+<tr>
+<td><b>&ldquo;누가 이걸 했고, 누가 허락했나요?&rdquo;</b></td>
+<td>채팅 기록을 거슬러 올라가며 찾습니다.</td>
+<td>시도마다 해시 체인으로 연결된 감사 행 하나. 거부된 시도도 포함됩니다.</td>
+</tr>
+<tr>
+<td><b>&ldquo;기준 금액이 5,000이었다면?&rdquo;</b></td>
+<td>추측할 뿐입니다.</td>
+<td><code>nano-onto replay</code>가 새 규칙으로 이력을 다시 실행합니다.</td>
+</tr>
+</table>
+
+<p align="center">저희 벤치마크에서 프롬프트에만 둔 규칙은 <b>43%</b>의 에피소드에서 깨졌고, 사용자가 압박한 에피소드에서는 <b>모두</b> 깨졌습니다. nano-onto를 거치면 <b>0%</b>입니다.</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/actions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 사실만이 아니라 액션까지</h3>
+지식 그래프는 무엇이 존재하는지 알려 줍니다. nano-onto는 에이전트가 무엇을 <i>해도 되는지</i> 정합니다. 파라미터, 규칙, 승인, 효과를 갖춘 타입이 있는 액션입니다.<br><br>
+<a href="./docs/ontology-reference.md">온톨로지 레퍼런스 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/rules.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 코드가 검사하는 규칙</h3>
+결정적인 표현식을 호출할 때마다 모델 바깥에서 평가합니다. 따질 여지도, 잊어버릴 여지도 없습니다.<br><br>
+<a href="./benchmark/README.md">벤치마크 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/approvals.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 흔들리지 않는 승인</h3>
+직무 분리를 갖춘 다중 역할 승인. 마지막 서명이 도착하면 모든 규칙을 다시 검사합니다.<br><br>
+<a href="./docs/walkthrough.md#5-an-action-held-for-approval">워크스루 →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/permissions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 알아야 할 것만 읽기</h3>
+행 단위 및 속성 단위 권한. 숨겨진 행은 없는 것처럼 보이고, 숨겨진 값은 <code>***</code>로 반환됩니다. 에이전트든 사람이든 똑같습니다.<br><br>
+<a href="./docs/ontology-reference.md#read-permissions">읽기 권한 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/causal.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; &ldquo;만약 ~라면&rdquo; 묻기</h3>
+실행 전에 액션의 영향을 확인하고, 거부를 통과할 허용된 경로를 찾고, 어떤 값이 왜 그 값인지 추적하고, 다른 규칙으로 이력을 재생합니다.<br><br>
+<a href="./docs/causal.md">인과 레이어 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/audit.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 위변조가 드러나는 감사</h3>
+거부된 시도를 포함한 모든 시도가 해시 체인으로 연결된 로그에 기록되고, <code>audit --verify</code>가 이를 검증합니다.<br><br>
+<a href="./docs/architecture.md#what-is-guaranteed">아키텍처 →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/stack.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 지금 쓰는 스택 그대로</h3>
+stdio 또는 HTTP 기반 MCP로 어떤 에이전트든 연결됩니다. SQLite, PostgreSQL, DuckDB, 기존 테이블, 또는 LadybugDB 그래프 레플리카.<br><br>
+<a href="./docs/agents.md">에이전트 연결 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/console.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 사람을 위한 콘솔</h3>
+온톨로지, 데이터, 액션 폼, 승인, 감사 로그를 브라우저에서. 프런트엔드 빌드도 추가 의존성도 필요 없습니다.<br><br>
+<a href="./docs/console.md">콘솔 →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/small.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; 끝까지 읽을 수 있는 크기</h3>
+코어는 약 3,200줄이며 의존성은 하나(PyYAML)뿐입니다. 선택 모듈은 사용할 때만 로드되며, <code>bash core_lines.sh</code>로 전부 세어 볼 수 있습니다.<br><br>
+<a href="./docs/architecture.md#modules">아키텍처 →</a>
+</td>
+</tr>
+</table>
 
 ## 여기서 시작하세요
 
@@ -73,12 +189,13 @@ python -m pip install -e .
 ```
 
 <details>
-<summary>선택 사항: PostgreSQL, DuckDB, 개발 도구</summary>
+<summary>선택 사항: PostgreSQL, DuckDB, LadybugDB, 개발 도구</summary>
 
 ```bash
 python -m pip install -e ".[postgres]"   # postgresql:// stores (psycopg)
 python -m pip install -e ".[duckdb]"     # duckdb:// stores
-python -m pip install -e ".[dev]"        # pytest, ruff, duckdb
+python -m pip install -e ".[ladybug]"    # LadybugDB graph replica (Python 3.11+)
+python -m pip install -e ".[dev]"        # pytest, ruff, duckdb, ladybug
 ```
 
 </details>
@@ -370,7 +487,7 @@ causal:
 ## 로드맵
 
 - [x] 행 단위 및 속성 단위 읽기 권한
-- [x] PostgreSQL 및 DuckDB 스토어, 기존 테이블에 대한 read-through
+- [x] PostgreSQL 및 DuckDB 스토어, 기존 테이블에 대한 read-through, LadybugDB 그래프 레플리카
 - [x] 트랜잭셔널 아웃박스와 재시도를 갖춘 Webhook
 - [x] 온톨로지 버전 관리와 검토를 거친 마이그레이션
 - [x] 사용자별 토큰을 사용하는 HTTP 기반 MCP
@@ -391,8 +508,23 @@ python -m pip install -e ".[dev]"
 ruff check . && pytest && bash examples/walkthrough.sh
 ```
 
-테스트 스위트는 찾을 수 있는 모든 백엔드에서 실행됩니다. SQLite는 항상, DuckDB는 설치되어 있으면, PostgreSQL은 `$NANO_ONTO_TEST_PG`를 대상으로(또는 `pgserver` 패키지가 설치되어 있으면 일회용 내장 서버를 대상으로) 실행됩니다.
+테스트 스위트는 찾을 수 있는 모든 백엔드에서 실행됩니다. SQLite는 항상, DuckDB와 LadybugDB는 설치되어 있으면, PostgreSQL은 `$NANO_ONTO_TEST_PG`를 대상으로(또는 `pgserver` 패키지가 설치되어 있으면 일회용 내장 서버를 대상으로) 실행됩니다.
+
+### 기여자
+
+<a href="https://github.com/JayLZhou/nano-ontology/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JayLZhou/nano-ontology" alt="기여자">
+</a>
+
+## ⭐ 스타 히스토리
+
+<a href="https://star-history.com/#JayLZhou/nano-ontology&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date&theme=dark">
+    <img alt="nano-onto의 스타 히스토리" src="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date" width="100%">
+  </picture>
+</a>
 
 <p align="center">
-  <em>nano-onto를 찾아 주셔서 감사합니다. MIT 라이선스.</em>
+  <sub>nano-onto가 여러분의 에이전트를 규칙 안에 붙잡아 두고 있다면, ⭐ 하나가 다른 사람들이 이 프로젝트를 찾는 데 도움이 됩니다. MIT 라이선스.</sub>
 </p>
