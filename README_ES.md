@@ -43,8 +43,9 @@
 - **Reglas que el modelo no puede sortear con argumentos:** Las reglas son expresiones deterministas que comprueba el código. Con las reglas solo en su prompt, un modelo de nuestro benchmark incumplió alguna en el 43% de los episodios, y en todos los episodios en los que el usuario presionó; detrás de nano-onto: 0%.
 - **Aprobaciones, permisos y auditoría incluidos:** Aprobación por varios roles con separación de funciones, permisos de lectura por fila y por propiedad, y un registro de auditoría de cada intento, incluidos los rechazados, junto con la regla que los rechazó.
 - **Funciona con los agentes y las bases de datos que ya usas:** Un único servidor MCP (stdio o HTTP) para Claude Desktop, Claude Code, Cursor, nanobot o tu propio agente. SQLite por defecto, con soporte para PostgreSQL y DuckDB; o bien mapea la ontología sobre tus tablas existentes y deja los datos donde están.
+- **Pregunta qué cambiaría una acción, y qué pasaría si…:** Una capa causal sobre la ontología. Declara valores calculados a partir de otros (la exposición pendiente con un proveedor, el presupuesto que le queda a un departamento) y reglas que comprueban las *consecuencias* de una acción. Después pregunta qué cambiaría una acción, cómo podría salir adelante una solicitud rechazada, por qué un valor es el que es y qué habría pasado con otras reglas, todo ello simulado en un mundo aparte que nunca toca tus datos.
 - **También una consola para personas:** El mismo motor sirve una consola web (la ontología dibujada, los datos tal como tu rol puede verlos, formularios de acciones con simulación previa o *dry run*, una bandeja de aprobaciones y el registro de auditoría) sin compilar ningún frontend y sin dependencias adicionales.
-- **Lo bastante pequeño para leerlo entero:** Un núcleo de ~2500 líneas con una sola dependencia (PyYAML); los módulos opcionales (read-through, migraciones, webhooks, HTTP, la consola) suman unas 900 líneas y una página HTML. Ejecuta `bash core_lines.sh` para contarlas tú mismo.
+- **Lo bastante pequeño para leerlo entero:** Un núcleo de ~3200 líneas con una sola dependencia (PyYAML); los módulos opcionales (la capa causal, read-through, migraciones, webhooks, HTTP, la consola) suman unas 1800 líneas y una página HTML. Ejecuta `bash core_lines.sh` para contarlas tú mismo.
 
 ## Por dónde empezar
 
@@ -55,6 +56,7 @@
 | Escribir una ontología para tu propio dominio | [Referencia de la ontología](./docs/ontology-reference.md) |
 | Dárselo a Claude Desktop, Claude Code, Cursor o a tu propio agente | [Conectar un agente](./docs/agents.md) |
 | Ponerlo delante de una base de datos que ya existe | [Read-through](./docs/ontology-reference.md#existing-tables-read-through) |
+| Preguntar qué cambiaría una acción, por qué y qué pasaría si… | [La capa causal](./docs/causal.md) |
 | Usarlo desde el navegador | [Consola](./docs/console.md) |
 | Consultar un comando | [Referencia de la CLI](./docs/cli-reference.md) |
 | Saber cómo funciona y dónde están sus límites | [Arquitectura](./docs/architecture.md) |
@@ -230,6 +232,25 @@ Es un único modelo pequeño en un único dominio pequeño, con 81 episodios por
 
 → [Benchmark: método, cifras y salvedades](./benchmark/README.md)
 
+### Qué cambiaría, por qué y qué pasaría si…
+
+Los valores calculados a partir de otros valores (aquí, la exposición pendiente con un proveedor) convierten la ontología en un modelo causal. Una simulación muestra el impacto de una acción y comprueba las reglas sobre sus consecuencias; `plan` encuentra una salida permitida ante un rechazo; `why` rastrea un valor hasta las acciones que lo fijaron; `replay` vuelve a ejecutar el historial registrado con otras reglas, o sin un evento concreto, y muestra qué habría ocurrido de otra manera. Todo es simulado; tus datos nunca se tocan.
+
+<p align="center">
+  <img src="images/terminal-causal.svg" alt="Terminal: una simulación que muestra el impacto de un pedido en la exposición del proveedor, un plan para un pedido rechazado y un replay con una regla más estricta" width="900">
+</p>
+
+En la consola, una acción rechazada ofrece *Find a way*, y el grafo causal muestra qué fija, alimenta, lee y condiciona qué, contrastado con el registro de auditoría.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/console-graph-dark.png">
+    <img src="images/console-graph-light.png" alt="Consola: el grafo causal de la ontología de compras, de las acciones a las reglas pasando por los valores y los mecanismos" width="100%">
+  </picture>
+</p>
+
+→ [La capa causal](./docs/causal.md) · [Recorrido, pasos 15-19](./docs/walkthrough.md#15-what-would-this-change)
+
 ### Aprobaciones con separación de funciones
 
 Una simulación muestra qué reglas se activarían y por qué. Una solicitud que supera los umbrales espera a todos los roles requeridos, quien la pidió no puede aprobarla con ningún rol, y las reglas se vuelven a comprobar con los datos actuales cuando llega la última aprobación.
@@ -311,6 +332,19 @@ action_types:
 
 Las reglas se escriben en un lenguaje de expresiones pequeño y seguro: se analizan con `ast`, se validan contra una lista blanca y se interpretan, nunca se pasan a `eval`. El archivo entero se comprueba al cargarlo: una regla que menciona una propiedad inexistente, un efecto que olvida una propiedad obligatoria o una clave mal escrita como `allowed_role:` fallan antes de que ningún agente pueda invocarlos. La sintaxis completa está en la [referencia de la ontología](./docs/ontology-reference.md).
 
+Añade un bloque `causal:` y las reglas podrán fijarse en las consecuencias de una acción, no solo en sus datos de entrada:
+
+```yaml
+causal:
+  Supplier:
+    open_exposure: {sum: amount, over: supplier, where: "obj.status == 'approved'"}
+
+# en las reglas de submit_purchase_order:
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000   # el mundo después de este pedido
+        then: warn
+```
+
 ## Arquitectura
 
 <p align="center">
@@ -326,6 +360,7 @@ Un único motor está detrás de todas las interfaces (MCP sobre stdio, MCP sobr
 
 - **Primeros pasos:** [Recorrido](./docs/walkthrough.md) · [Recorrido en chino](./docs/walkthrough_cn.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
 - **Modela tu dominio:** [Referencia de la ontología](./docs/ontology-reference.md) · [Permisos de lectura](./docs/ontology-reference.md#read-permissions) · [Read-through](./docs/ontology-reference.md#existing-tables-read-through) · [Webhooks](./docs/ontology-reference.md#webhooks) · [Migraciones](./docs/ontology-reference.md#changing-the-ontology)
+- **Haz preguntas causales:** [La capa causal](./docs/causal.md) · [Mecanismos](./docs/causal.md#mechanisms-computed-values) · [Planes](./docs/causal.md#plans) · [Replay](./docs/causal.md#replay-counterfactual-history) · [Grafo causal](./docs/causal.md#the-causal-graph)
 - **Ponlo en marcha:** [Conectar un agente](./docs/agents.md) · [Consola](./docs/console.md) · [Referencia de la CLI](./docs/cli-reference.md)
 - **Entiende cómo funciona:** [Arquitectura](./docs/architecture.md) · [Benchmark](./benchmark/README.md) · [Registro de cambios](./CHANGELOG.md)
 - **Ejemplos:** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
@@ -341,6 +376,8 @@ La documentación detallada solo está disponible en inglés y en chino.
 - [x] MCP sobre HTTP con tokens por usuario
 - [x] Entorno de benchmark y un primer resultado con un modelo
 - [x] Consola web para personas
+- [x] Registro de auditoría encadenado por hash
+- [x] Capa causal: mecanismos, reglas sobre consecuencias, impacto, `plan`, `why`, `replay` contrafactual, grafo causal
 - [ ] Cifras de benchmark con más modelos
 - [ ] Filtros de filas delegados a SQL; claves compuestas en read-through
 - [ ] OAuth y server-sent events para el transporte HTTP

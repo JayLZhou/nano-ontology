@@ -43,8 +43,9 @@
 - **モデルが言いくるめて突破できないルール:** ルールはコードがチェックする決定的な式です。私たちのベンチマークでは、ルールがプロンプトの中にしかない場合、モデルは 43% のエピソードでルールを破り、ユーザーが強く求めたエピソードではすべてで破りました。nano-onto を介した場合は 0% です。
 - **承認・権限・監査を内蔵:** 職務分掌を伴う複数ロールの承認、行レベルおよびプロパティレベルの読み取り権限、そしてすべての試行の監査ログ — 拒否された試行も、それを拒否したルールとともに記録されます。
 - **手持ちのエージェントとデータベースで動作:** 1 つの MCP サーバー（stdio または HTTP）で、Claude Desktop、Claude Code、Cursor、nanobot、あるいは独自のエージェントに対応します。デフォルトは SQLite で、PostgreSQL と DuckDB もサポートしています。オントロジーを既存のテーブルにマッピングし、データを元の場所に置いたまま使うこともできます。
+- **アクションが何を変えるか、そして「もし〜なら」を問える:** オントロジーの上に因果レイヤーがあります。他の値から計算される値（サプライヤーへの未決済のエクスポージャー、部門の残り予算など）と、アクションの*結果*をチェックするルールを宣言します。すると、アクションが何を変えるのか、拒否されたリクエストをどうすれば通せるのか、ある値がなぜその値になっているのか、別のルールのもとでは何が起きていたのかを問えるようになります。すべて、データには一切触れないシャドウワールドの中でシミュレートされます。
 - **人間向けのコンソールも:** 同じエンジンが Web コンソールも提供します — 図示されたオントロジー、自分のロールで見てよい範囲のデータ、ドライラン付きのアクションフォーム、承認の受信箱、監査ログ。フロントエンドのビルドも追加の依存関係も不要です。
-- **読み切れる小ささ:** コアは約 2,500 行で、依存関係は 1 つ（PyYAML）だけです。オプションのモジュール — read-through、マイグレーション、Webhook、HTTP、コンソール — を加えても、増えるのは約 900 行と HTML ページ 1 枚です。`bash core_lines.sh` を実行すれば自分で数えられます。
+- **読み切れる小ささ:** コアは約 3,200 行で、依存関係は 1 つ（PyYAML）だけです。オプションのモジュール — 因果レイヤー、read-through、マイグレーション、Webhook、HTTP、コンソール — を加えても、増えるのは約 1,800 行と HTML ページ 1 枚です。`bash core_lines.sh` を実行すれば自分で数えられます。
 
 ## ここから始める
 
@@ -55,6 +56,7 @@
 | 自分のドメインのオントロジーを書く | [オントロジーリファレンス](./docs/ontology-reference.md) |
 | Claude Desktop、Claude Code、Cursor、または独自のエージェントに組み込む | [エージェントを接続する](./docs/agents.md) |
 | 既存のデータベースの前段に置く | [Read-through](./docs/ontology-reference.md#existing-tables-read-through) |
+| アクションが何を変えるか、なぜか、もし〜ならどうなるかを問う | [因果レイヤー](./docs/causal.md) |
 | ブラウザで使う | [コンソール](./docs/console.md) |
 | コマンドを調べる | [CLI リファレンス](./docs/cli-reference.md) |
 | 仕組みと制約を知る | [アーキテクチャ](./docs/architecture.md) |
@@ -230,6 +232,25 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
 
 → [ベンチマーク：手法、数値、注意事項](./benchmark/README.md)
 
+### 何が変わるか、なぜか、もし〜なら
+
+他の値から計算される値（ここではサプライヤーへの未決済のエクスポージャー）によって、オントロジーは因果モデルになります。ドライランはアクションの影響を示し、その結果に対してルールをチェックします。`plan` は拒否を回避する、許可された道筋を見つけます。`why` はある値を、それを設定したアクションまでさかのぼります。`replay` は記録された履歴を別のルールのもとで、あるいはあるイベントを除いて再実行し、何が違っていたかを示します。すべてはシミュレーションで、データには一切触れません。
+
+<p align="center">
+  <img src="images/terminal-causal.svg" alt="ターミナル：注文がサプライヤーのエクスポージャーに与える影響を示すドライラン、拒否された注文に対する plan、より厳しいルールのもとでの replay" width="900">
+</p>
+
+コンソールでは、拒否されたアクションに *Find a way* が表示されます。また因果グラフは、何が何を設定し、入力し、読み取り、ゲートしているかを、監査ログと照合したうえで示します。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/console-graph-dark.png">
+    <img src="images/console-graph-light.png" alt="コンソール：調達オントロジーの因果グラフ。アクションから値とメカニズムを経てルールまで" width="100%">
+  </picture>
+</p>
+
+→ [因果レイヤー](./docs/causal.md) · [ウォークスルー、ステップ 15〜19](./docs/walkthrough.md#15-what-would-this-change)
+
 ### 職務分掌を伴う承認
 
 ドライランは、どのルールが発動するか、そしてその理由を示します。しきい値を超えるリクエストは必要なすべてのロールの承認を待ち、申請者はどのロールであってもそれを承認できません。また、最後の承認が届いた時点で、ルールは現在のデータに対してもう一度チェックされます。
@@ -311,6 +332,19 @@ action_types:
 
 ルールは小さく安全な式言語で書きます。`ast` でパースされ、ホワイトリストで検査され、インタプリタで評価されます。`eval` されることは決してありません。ファイル全体は読み込み時にチェックされます — 存在しないプロパティに言及するルール、必須プロパティを指定し忘れたエフェクト、`allowed_role:` のようなキーのスペルミスは、どのエージェントからも呼び出される前にエラーになります。構文の詳細は[オントロジーリファレンス](./docs/ontology-reference.md)を参照してください。
 
+`causal:` ブロックを追加すると、ルールはアクションの入力だけでなく、その結果も見られるようになります。
+
+```yaml
+causal:
+  Supplier:
+    open_exposure: {sum: amount, over: supplier, where: "obj.status == 'approved'"}
+
+# submit_purchase_order のルール内:
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000   # この注文の後の世界
+        then: warn
+```
+
 ## アーキテクチャ
 
 <p align="center">
@@ -326,6 +360,7 @@ action_types:
 
 - **はじめに:** [ウォークスルー](./docs/walkthrough.md) · [ウォークスルー（中国語）](./docs/walkthrough_cn.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
 - **ドメインをモデル化する:** [オントロジーリファレンス](./docs/ontology-reference.md) · [読み取り権限](./docs/ontology-reference.md#read-permissions) · [Read-through](./docs/ontology-reference.md#existing-tables-read-through) · [Webhook](./docs/ontology-reference.md#webhooks) · [マイグレーション](./docs/ontology-reference.md#changing-the-ontology)
+- **因果について問う:** [因果レイヤー](./docs/causal.md) · [メカニズム](./docs/causal.md#mechanisms-computed-values) · [プラン](./docs/causal.md#plans) · [リプレイ](./docs/causal.md#replay-counterfactual-history) · [因果グラフ](./docs/causal.md#the-causal-graph)
 - **動かす:** [エージェントを接続する](./docs/agents.md) · [コンソール](./docs/console.md) · [CLI リファレンス](./docs/cli-reference.md)
 - **理解する:** [アーキテクチャ](./docs/architecture.md) · [ベンチマーク](./benchmark/README.md) · [変更履歴](./CHANGELOG.md)
 - **サンプル:** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
@@ -341,6 +376,8 @@ action_types:
 - [x] ユーザーごとのトークンによる HTTP 経由の MCP
 - [x] ベンチマークハーネスと最初のモデル結果
 - [x] 人間向けの Web コンソール
+- [x] ハッシュチェーンで連結された監査ログ
+- [x] 因果レイヤー：メカニズム、結果に対するルール、影響（impact）、plan、why、反実仮想の replay、因果グラフ
 - [ ] より多くのモデルでのベンチマーク数値
 - [ ] 行フィルターの SQL へのプッシュダウン、read-through での複合キー
 - [ ] HTTP トランスポートでの OAuth と Server-Sent Events

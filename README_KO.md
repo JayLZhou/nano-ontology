@@ -43,8 +43,9 @@
 - **모델이 말로 우회할 수 없는 규칙:** 규칙은 코드가 검사하는 결정적인 표현식입니다. 저희 벤치마크에서 규칙이 프롬프트에만 있을 때 모델은 43%의 에피소드에서 규칙을 어겼고, 사용자가 압박한 에피소드에서는 모두 어겼습니다. nano-onto를 거치면 0%였습니다.
 - **승인, 권한, 감사 기능 내장:** 직무 분리를 갖춘 다중 역할 승인, 행 단위 및 속성 단위 읽기 권한, 그리고 모든 시도에 대한 감사 로그를 제공합니다. 거부된 시도도 이를 거부한 규칙과 함께 기록됩니다.
 - **지금 쓰는 에이전트와 데이터베이스 그대로:** 하나의 MCP 서버(stdio 또는 HTTP)로 Claude Desktop, Claude Code, Cursor, nanobot 또는 직접 만든 에이전트를 지원합니다. 기본값은 SQLite이며 PostgreSQL과 DuckDB도 지원합니다. 온톨로지를 기존 테이블에 매핑하고 데이터를 원래 자리에 둔 채 사용할 수도 있습니다.
+- **액션이 무엇을 바꿀지, 그리고 "만약 ~라면"을 묻기:** 온톨로지 위에 인과 레이어가 있습니다. 다른 값에서 계산되는 값(공급업체에 대한 미결 노출액, 부서의 남은 예산)과 액션의 *결과*를 검사하는 규칙을 선언하세요. 그러면 액션이 무엇을 바꾸는지, 거부된 요청을 어떻게 하면 통과시킬 수 있는지, 어떤 값이 왜 지금의 값인지, 다른 규칙 아래였다면 무슨 일이 일어났을지 물어볼 수 있습니다. 모두 데이터를 전혀 건드리지 않는 섀도 월드에서 시뮬레이션됩니다.
 - **사람을 위한 콘솔도:** 같은 엔진이 웹 콘솔도 제공합니다. 시각화된 온톨로지, 내 역할로 볼 수 있는 범위의 데이터, 드라이 런이 가능한 액션 폼, 승인 수신함, 감사 로그를 프런트엔드 빌드나 추가 의존성 없이 사용할 수 있습니다.
-- **끝까지 읽을 수 있을 만큼 작은 코드:** 코어는 약 2,500줄이며 의존성은 하나(PyYAML)뿐입니다. 선택 모듈(read-through, 마이그레이션, Webhook, HTTP, 콘솔)을 더해도 약 900줄과 HTML 페이지 하나가 늘어날 뿐입니다. `bash core_lines.sh`를 실행해 직접 세어 볼 수 있습니다.
+- **끝까지 읽을 수 있을 만큼 작은 코드:** 코어는 약 3,200줄이며 의존성은 하나(PyYAML)뿐입니다. 선택 모듈(인과 레이어, read-through, 마이그레이션, Webhook, HTTP, 콘솔)을 더해도 약 1,800줄과 HTML 페이지 하나가 늘어날 뿐입니다. `bash core_lines.sh`를 실행해 직접 세어 볼 수 있습니다.
 
 ## 여기서 시작하세요
 
@@ -55,6 +56,7 @@
 | 내 도메인의 온톨로지 작성하기 | [온톨로지 레퍼런스](./docs/ontology-reference.md) |
 | Claude Desktop, Claude Code, Cursor 또는 직접 만든 에이전트에 연결하기 | [에이전트 연결](./docs/agents.md) |
 | 이미 있는 데이터베이스 앞단에 두기 | [Read-through](./docs/ontology-reference.md#existing-tables-read-through) |
+| 액션이 무엇을 바꾸는지, 왜 그런지, 만약 ~라면 어떻게 될지 묻기 | [인과 레이어](./docs/causal.md) |
 | 브라우저에서 사용하기 | [콘솔](./docs/console.md) |
 | 명령어 찾아보기 | [CLI 레퍼런스](./docs/cli-reference.md) |
 | 동작 원리와 한계 알아보기 | [아키텍처](./docs/architecture.md) |
@@ -230,6 +232,25 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
 
 → [벤치마크: 방법, 수치, 주의 사항](./benchmark/README.md)
 
+### 무엇이 바뀔지, 왜 그런지, 만약 ~라면
+
+다른 값에서 계산되는 값(여기서는 공급업체에 대한 미결 노출액)이 온톨로지를 인과 모델로 만듭니다. 드라이 런은 액션의 영향을 보여 주고 그 결과에 대해 규칙을 검사합니다. `plan`은 거부를 비켜 갈 수 있는 허용된 경로를 찾고, `why`는 어떤 값을 그 값을 설정한 액션들까지 거슬러 추적합니다. `replay`는 기록된 이력을 다른 규칙 아래에서, 또는 특정 이벤트를 뺀 채로 다시 실행해 무엇이 달라졌을지 보여 줍니다. 모든 것은 시뮬레이션이며 데이터에는 전혀 손대지 않습니다.
+
+<p align="center">
+  <img src="images/terminal-causal.svg" alt="터미널: 주문이 공급업체 노출액에 미치는 영향을 보여 주는 드라이 런, 거부된 주문에 대한 plan, 더 엄격한 규칙 아래에서의 replay" width="900">
+</p>
+
+콘솔에서는 거부된 액션에 *Find a way*가 제공되고, 인과 그래프는 무엇이 무엇을 설정하고, 입력하고, 읽고, 통제하는지를 감사 로그와 대조해 보여 줍니다.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/console-graph-dark.png">
+    <img src="images/console-graph-light.png" alt="콘솔: 조달 온톨로지의 인과 그래프. 액션에서 값과 메커니즘을 거쳐 규칙까지" width="100%">
+  </picture>
+</p>
+
+→ [인과 레이어](./docs/causal.md) · [워크스루 15~19단계](./docs/walkthrough.md#15-what-would-this-change)
+
 ### 직무 분리를 갖춘 승인
 
 드라이 런은 어떤 규칙이 발동할지와 그 이유를 보여 줍니다. 임계값을 넘는 요청은 필요한 모든 역할의 승인을 기다리고, 요청자는 어떤 역할로도 자신의 요청을 승인할 수 없습니다. 또한 마지막 승인이 도착하면 규칙을 현재 데이터에 대해 다시 검사합니다.
@@ -311,6 +332,19 @@ action_types:
 
 규칙은 작고 안전한 표현식 언어로 작성합니다. `ast`로 파싱하고, 화이트리스트로 검사하고, 인터프리터로 해석하며, 절대 `eval`하지 않습니다. 파일 전체는 로드될 때 검사됩니다. 존재하지 않는 속성을 언급하는 규칙, 필수 속성을 빠뜨린 효과, `allowed_role:`처럼 철자가 틀린 키는 어떤 에이전트가 호출하기 전에 오류가 됩니다. 전체 문법은 [온톨로지 레퍼런스](./docs/ontology-reference.md)를 참고하세요.
 
+`causal:` 블록을 추가하면 규칙이 액션의 입력뿐 아니라 그 결과까지 볼 수 있습니다.
+
+```yaml
+causal:
+  Supplier:
+    open_exposure: {sum: amount, over: supplier, where: "obj.status == 'approved'"}
+
+# submit_purchase_order의 규칙 안에서:
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000   # 이 주문이 처리된 뒤의 세계
+        then: warn
+```
+
 ## 아키텍처
 
 <p align="center">
@@ -326,6 +360,7 @@ action_types:
 
 - **시작하기:** [워크스루](./docs/walkthrough.md) · [워크스루(중국어)](./docs/walkthrough_cn.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
 - **도메인 모델링:** [온톨로지 레퍼런스](./docs/ontology-reference.md) · [읽기 권한](./docs/ontology-reference.md#read-permissions) · [Read-through](./docs/ontology-reference.md#existing-tables-read-through) · [Webhook](./docs/ontology-reference.md#webhooks) · [마이그레이션](./docs/ontology-reference.md#changing-the-ontology)
+- **인과 질문하기:** [인과 레이어](./docs/causal.md) · [메커니즘](./docs/causal.md#mechanisms-computed-values) · [플랜](./docs/causal.md#plans) · [리플레이](./docs/causal.md#replay-counterfactual-history) · [인과 그래프](./docs/causal.md#the-causal-graph)
 - **실행하기:** [에이전트 연결](./docs/agents.md) · [콘솔](./docs/console.md) · [CLI 레퍼런스](./docs/cli-reference.md)
 - **이해하기:** [아키텍처](./docs/architecture.md) · [벤치마크](./benchmark/README.md) · [변경 이력](./CHANGELOG.md)
 - **예제:** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
@@ -341,6 +376,8 @@ action_types:
 - [x] 사용자별 토큰을 사용하는 HTTP 기반 MCP
 - [x] 벤치마크 하네스와 첫 번째 모델 결과
 - [x] 사람을 위한 웹 콘솔
+- [x] 해시 체인으로 연결된 감사 로그
+- [x] 인과 레이어: 메커니즘, 결과 기반 규칙, 영향(impact), plan, why, 반사실 replay, 인과 그래프
 - [ ] 더 많은 모델에 대한 벤치마크 수치
 - [ ] 행 필터의 SQL 푸시다운, read-through에서 복합 키 지원
 - [ ] HTTP 전송 계층의 OAuth 및 Server-Sent Events
