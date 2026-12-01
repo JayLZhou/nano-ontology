@@ -26,14 +26,17 @@ _BUILTINS: dict[str, dict[str, Any]] = {
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     "onto_query": {
-        "description": "List objects of a type, optionally filtered by exact property values. You only see what "
-        "your role may read: hidden rows are left out and hidden properties show as ***.",
+        "description": "List one page of objects of a type, optionally filtered by exact property values. "
+        "You only see what your role may read: hidden rows are left out and hidden properties show as ***. "
+        "The result is {objects, truncated, next}. If truncated is true the page is not the full set: "
+        "call again with after set to next. Stop when truncated is false.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "type": {"type": "string", "description": "Object type name"},
                 "where": {"type": "object", "description": "Exact-match filters, e.g. {\"status\": \"approved\"}"},
-                "limit": {"type": "integer", "default": 50},
+                "limit": {"type": "integer", "default": 50, "minimum": 1},
+                "after": {"type": "string", "description": "Primary key returned as next on the previous page"},
             },
             "required": ["type"],
             "additionalProperties": False,
@@ -151,7 +154,10 @@ class MCPServer:
             if name == "onto_describe":
                 return describe(eng, self.actor), False
             if name == "onto_query":
-                return eng.query(args["type"], args.get("where"), int(args.get("limit", 50)), self.actor), False
+                page = eng.query(
+                    args["type"], args.get("where"), int(args.get("limit", 50)), self.actor, after=args.get("after")
+                )
+                return page.to_dict(), False
             if name == "onto_get":
                 obj = eng.get(args["type"], str(args["id"]), self.actor)
                 return (obj, False) if obj else ({"error": "not found"}, True)

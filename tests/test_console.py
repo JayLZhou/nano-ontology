@@ -61,8 +61,12 @@ def test_reads_follow_the_users_permissions(demo):
     assert as_alice["actions"]["submit_purchase_order"]["rules"][3]["source"]["doc"] == "procurement-policy.md"
     assert as_alice["link_types"] == [{"name": "supplier", "from": "PurchaseOrder", "to": "Supplier",
                                        "cardinality": "many_to_one", "label": "Supplier"}]
-    assert [o["po_id"] for o in call(url, "/api/objects?type=PurchaseOrder", "alice")[1]] == ["PO-0001"]
-    assert len(call(url, "/api/objects?type=PurchaseOrder", "carol")[1]) == 2
+    alice = call(url, "/api/objects?type=PurchaseOrder&limit=1", "alice")[1]
+    assert [o["po_id"] for o in alice["objects"]] == ["PO-0001"] and alice["truncated"] is False
+    carol = call(url, "/api/objects?type=PurchaseOrder&limit=1", "carol")[1]
+    assert [o["po_id"] for o in carol["objects"]] == ["PO-0001"] and carol["next"] == "PO-0001"
+    rest = call(url, "/api/objects?type=PurchaseOrder&limit=1&after=" + carol["next"], "carol")[1]
+    assert [o["po_id"] for o in rest["objects"]] == ["PO-0002"] and rest["truncated"] is False
     assert call(url, "/api/object?type=Supplier&id=S-001", "alice")[1]["properties"]["bank_account"] == "***"
     assert call(url, "/api/object?type=Supplier&id=S-001", "carol")[1]["properties"]["bank_account"].startswith("6222")
     assert call(url, "/api/object?type=PurchaseOrder&id=PO-0002", "alice")[0] == 400  # dave's order: hidden

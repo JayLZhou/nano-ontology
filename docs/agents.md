@@ -20,7 +20,7 @@ Each action in the ontology is one tool. Its description lists the action's allo
 | Tool | What it does |
 |---|---|
 | `onto_describe` | Object types, properties, links, roles and actions, as this actor may see them |
-| `onto_query` | List objects of a type, with exact-match filters; read permissions applied |
+| `onto_query` | One page of objects, with exact-match filters and read permissions. The result is `{objects, truncated, next}`; if `truncated` is true, call again with `after` set to `next` |
 | `onto_get` | One object with its outgoing links |
 | `onto_explain` | Dry-run an action: the outcome and the rule trace, nothing changed |
 | `onto_request_status` | Has a held action happened yet? (`pending` / `executed` / `denied` / `rejected` / `failed` / `stale`) |

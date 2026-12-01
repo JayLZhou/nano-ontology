@@ -101,7 +101,7 @@ The page uses these endpoints, which you can call yourself with the same `Author
 | `GET /api/session` | Ontology name and version, and whether the console is in token or demo mode |
 | `GET /api/me` | The signed-in user, role and whether they are an auditor |
 | `GET /api/ontology` | Types, links, roles and actions (with rules) as this user may see them |
-| `GET /api/objects?type=T` · `GET /api/object?type=T&id=ID` | Objects, with read permissions applied |
+| `GET /api/objects?type=T[&limit=N][&after=PK]` · `GET /api/object?type=T&id=ID` | `{objects, truncated, next}` for one page, and one object. Read permissions apply |
 | `POST /api/explain` · `POST /api/run` `{action, params}` | A dry run / an execution; the same result object the MCP tools return |
 | `GET /api/approvals` | `inbox` (waiting for your role), `mine` (your requests) |
 | `POST /api/approve` `{request_id, note}` · `POST /api/reject` `{request_id, reason}` | The decision's result |

@@ -304,12 +304,43 @@ function ruleRow(rule) {
 }
 
 // ------------------------------------------------------------------- data
+async function objectPage(type, after) {
+  let path = "/api/objects?type=" + encodeURIComponent(type);
+  if (after) path += "&after=" + encodeURIComponent(after);
+  return api(path);
+}
+async function objectChoices(type) {
+  const rows = [];
+  let after = null;
+  for (let i = 0; i < 50; i++) {
+    const page = await objectPage(type, after);
+    rows.push(...page.objects);
+    if (!page.truncated) return {rows, truncated: false};
+    after = page.next;
+  }
+  return {rows, truncated: true};
+}
 async function viewData(arg) {
   const names = Object.keys(S.onto.object_types);
   const [type, id] = (arg || names[0] || "").split(":");
   if (!S.onto.object_types[type]) return h("div", { class: "empty" }, "Nothing your role may read.");
   const spec = S.onto.object_types[type], cols = Object.keys(spec.properties);
-  const rows = await api("/api/objects?type=" + encodeURIComponent(type));
+  const page = await objectPage(type);
+  const rowEl = (r) => h("tr", { class: "click" + (String(r[spec.primary_key]) === id ? " sel" : ""), onclick: () => go("data", type + ":" + r[spec.primary_key]) },
+    cols.map(c => h("td", {}, c === "status" && r[c] ? h("span", { class: "tag" }, r[c]) : show(r[c]))));
+  const tbody = h("tbody", {}, page.objects.map(rowEl));
+  const moreBtn = h("button", { class: "btn", onclick: async () => {
+    moreBtn.disabled = true;
+    try {
+      const next = await objectPage(type, more.dataset.after);
+      next.objects.forEach(r => tbody.append(rowEl(r)));
+      more.dataset.after = next.next || "";
+      if (!next.truncated) more.style.display = "none";
+      else moreBtn.disabled = false;
+    } catch (err) { moreBtn.disabled = false; }
+  }}, "Load more");
+  const more = h("div", { style: "padding:10px 12px" + (page.truncated ? "" : ";display:none") }, moreBtn);
+  more.dataset.after = page.next || "";
   let detail = h("div", { class: "card empty" }, "Select a row to see its links.");
   if (id) {
     try {
@@ -325,10 +356,11 @@ async function viewData(arg) {
     h("p", { class: "sub" }, "Exactly what your role may read. Hidden rows are simply absent; hidden values show as ", h("span", { class: "masked" }, "•••••"), "."),
     h("div", { class: "tabs" }, names.map(n => h("button", { class: "tab" + (n === type ? " on" : ""), onclick: () => go("data", n) }, n))),
     h("div", { class: "split" },
-      h("div", { class: "card", style: "overflow-x:auto" }, rows.length ? h("table", {},
-        h("thead", {}, h("tr", {}, cols.map(c => h("th", {}, spec.properties[c].label || c)))),
-        h("tbody", {}, rows.map(r => h("tr", { class: "click" + (String(r[spec.primary_key]) === id ? " sel" : ""), onclick: () => go("data", type + ":" + r[spec.primary_key]) },
-          cols.map(c => h("td", {}, c === "status" && r[c] ? h("span", { class: "tag" }, r[c]) : show(r[c]))))))) : h("div", { class: "empty" }, "No " + type + " objects you may see.")),
+      h("div", { class: "card", style: "overflow-x:auto" }, page.objects.length ? h("div", {},
+        h("table", {},
+          h("thead", {}, h("tr", {}, cols.map(c => h("th", {}, spec.properties[c].label || c)))),
+          tbody),
+        more) : h("div", { class: "empty" }, "No " + type + " objects you may see.")),
       detail));
 }
 function linkTarget(link) { const l = S.onto.link_types.find(x => x.name === link); return l ? l.to : ""; }
@@ -341,10 +373,11 @@ async function viewActions(arg) {
   for (const p of action.parameters) {
     let input;
     if (p.type === "object_ref") {
-      const rows = await api("/api/objects?type=" + encodeURIComponent(p.object_type)).catch(() => []);
+      const choice = await objectChoices(p.object_type).catch(() => ({rows: [], truncated: false}));
       const pk = (S.onto.object_types[p.object_type] || {}).primary_key;
       input = h("select", {}, h("option", { value: "" }, "Choose a " + p.object_type + "…"),
-        rows.map(r => h("option", { value: r[pk] }, r[pk] + (title(p.object_type, r) ? " — " + title(p.object_type, r) : ""))));
+        choice.rows.map(r => h("option", { value: r[pk] }, r[pk] + (title(p.object_type, r) ? " — " + title(p.object_type, r) : ""))),
+        choice.truncated && h("option", { value: "", disabled: true }, "Further rows were not loaded"));
     } else if (p.enum) input = h("select", {}, h("option", { value: "" }, "…"), p.enum.map(v => h("option", { value: v }, v)));
     else if (p.type === "boolean") input = h("select", {}, h("option", { value: "" }, "…"), h("option", { value: "true" }, "yes"), h("option", { value: "false" }, "no"));
     else input = h("input", { type: p.type === "date" ? "date" : "text", inputmode: p.type === "number" || p.type === "integer" ? "decimal" : null,

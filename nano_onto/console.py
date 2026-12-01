@@ -91,7 +91,10 @@ def make_console(engine: Engine, tokens_path: str | Path | None = None, demo_use
         if path == "/api/ontology":
             return ontology_view(engine, actor)
         if path == "/api/objects":
-            return engine.query(query["type"], None, int(query.get("limit", 200)), actor)
+            page = engine.query(
+                query["type"], None, int(query.get("limit", 200)), actor, after=query.get("after")
+            )
+            return page.to_dict()
         if path == "/api/object":
             found = engine.get(query["type"], query["id"], actor)
             if found is None:

@@ -83,4 +83,4 @@ The same code runs on SQLite, PostgreSQL and DuckDB because it only uses portabl
 - **Row filters run in Python.** `visible_when` is evaluated after fetching a type's rows, not pushed down to SQL. Exact-match filters on mapped tables *are* pushed down.
 - **Read-through** needs single-column primary keys and plain-identifier names.
 - **HTTP transport** has static bearer tokens and no event stream: no OAuth, no server-initiated messages.
-- **Queries are exact-match.** There is no query language beyond `where` equality filters; use your database for analytics.
+- **Queries are exact-match, one page at a time.** There is no query language beyond `where` equality filters; use your database for analytics. A page that hits `limit` has `truncated: true` and `next` set to the last primary key returned; pass that key as `after` for the following page. Rows the actor may not see are left out before the limit is applied.

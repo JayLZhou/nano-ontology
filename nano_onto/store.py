@@ -230,11 +230,21 @@ class Store:
         self._run("DELETE FROM onto_objects WHERE type = ? AND pk = ?", (type_name, str(pk)))
 
     def query(
-        self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100
+        self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100,
+        after: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Objects of a type with exact-match filters, ordered by primary key. ``limit=None`` returns all."""
+        """Objects of a type with exact-match filters, ordered by primary key.
+
+        ``limit=None`` returns every match. ``after`` skips keys up to and including that
+        primary key, using the same order as ``ORDER BY pk``.
+        """
+        sql = "SELECT props FROM onto_objects WHERE type = ?"
+        params: list[Any] = [type_name]
+        if after is not None:
+            sql += " AND pk > ?"
+            params.append(str(after))
         out = []
-        for row in self._rows("SELECT props FROM onto_objects WHERE type = ? ORDER BY pk", (type_name,)):
+        for row in self._rows(sql + " ORDER BY pk", params):
             props = json.loads(row["props"])
             if where and any(props.get(k) != v for k, v in where.items()):
                 continue

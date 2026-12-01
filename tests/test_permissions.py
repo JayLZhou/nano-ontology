@@ -25,8 +25,20 @@ def test_rows_are_filtered_per_actor(engine):
 def test_limit_applies_after_the_row_filter(engine):
     for _ in range(3):
         engine.execute("submit_purchase_order", {"title": "t", "amount": 5, "supplier": "S-001"}, DAVE)
-    assert ids(engine.query("PurchaseOrder", limit=2, actor=DAVE)) == ["PO-0002", "PO-0003"]
-    assert ids(engine.query("PurchaseOrder", limit=1, actor=ALICE)) == ["PO-0001"]
+    page = engine.query("PurchaseOrder", limit=2, actor=DAVE)
+    assert ids(page) == ["PO-0002", "PO-0003"]
+    assert page.truncated is True and page.next == "PO-0003"
+    rest = engine.query("PurchaseOrder", limit=2, actor=DAVE, after=page.next)
+    assert ids(rest) == ["PO-0004", "PO-0005"]
+    assert rest.truncated is False and rest.next is None
+    # dave's orders are hidden from alice, so they do not count as a further page
+    alice = engine.query("PurchaseOrder", limit=1, actor=ALICE)
+    assert ids(alice) == ["PO-0001"] and alice.truncated is False
+    assert engine.query("PurchaseOrder", after="PO-0001", actor=ALICE) == []
+    assert ids(engine.query("PurchaseOrder", after="", actor=ALICE)) == ["PO-0001"]
+    assert ids(engine.query("PurchaseOrder", after="  ", actor=ALICE)) == ["PO-0001"]
+    with pytest.raises(ActionError, match="at least 1"):
+        engine.query("PurchaseOrder", limit=0)
 
 
 def test_hidden_rows_look_missing(engine):
@@ -94,7 +106,12 @@ def test_mcp_tools_read_as_the_fixed_actor(engine):
         payload, is_error = MCPServer(engine, actor).call_tool(name, args)
         return payload, is_error
 
-    assert ids(call(ALICE, "onto_query", type="PurchaseOrder")[0]) == ["PO-0001"]
+    page, err = call(BOB, "onto_query", type="PurchaseOrder", limit=1)
+    assert err is False and page["truncated"] is True and page["next"] == "PO-0001"
+    assert ids(page["objects"]) == ["PO-0001"]
+    nxt, err = call(BOB, "onto_query", type="PurchaseOrder", limit=1, after=page["next"])
+    assert err is False and ids(nxt["objects"]) == ["PO-0002"] and nxt["truncated"] is False
+    assert ids(call(ALICE, "onto_query", type="PurchaseOrder")[0]["objects"]) == ["PO-0001"]
     assert call(ALICE, "onto_get", type="PurchaseOrder", id="PO-0002") == ({"error": "not found"}, True)
     assert call(ALICE, "onto_get", type="Supplier", id="S-002")[0]["properties"]["bank_account"] == MASK
     assert call(ALICE, "onto_query", type="Supplier", where={"bank_account": "x"})[1] is True
@@ -107,8 +124,15 @@ def test_cli_reads_as_actor(tmp_path, capsys):
     assert main(["init", *common, "--seed", str(PROCUREMENT / "seed.json")]) == 0
     capsys.readouterr()
     assert main(["query", "PurchaseOrder", *common, "--json", "--actor", "alice", "--role", "employee"]) == 0
-    assert ids(json.loads(capsys.readouterr().out)) == ["PO-0001"]
+    alice = json.loads(capsys.readouterr().out)
+    assert ids(alice["objects"]) == ["PO-0001"] and alice["truncated"] is False
+    assert main(["query", "PurchaseOrder", *common, "--json", "--limit", "1"]) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["truncated"] is True and first["next"] == "PO-0001"
+    assert main(["query", "PurchaseOrder", *common, "--json", "--limit", "1", "--after", first["next"]]) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert ids(second["objects"]) == ["PO-0002"] and second["truncated"] is False
     assert main(["query", "Supplier", *common, "--json", "--where", "blacklisted=true"]) == 0
-    assert [r["supplier_id"] for r in json.loads(capsys.readouterr().out)] == ["S-003"]
+    assert [r["supplier_id"] for r in json.loads(capsys.readouterr().out)["objects"]] == ["S-003"]
     assert main(["get", "PurchaseOrder", "PO-0002", *common, "--actor", "alice", "--role", "employee"]) == 1
     assert main(["query", "Supplier", *common, "--where", "bank_account=1", "--actor", "a", "--role", "employee"]) == 2

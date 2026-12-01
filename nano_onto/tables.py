@@ -133,16 +133,25 @@ class MappedStore(Store):
             return super().delete(type_name, pk)
         self._run(f"DELETE FROM {self._name(ot.table)} WHERE {self._pk_filter(ot)}", (self._key(type_name, pk),))
 
-    def query(self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100) -> list[dict[str, Any]]:
+    def query(self, type_name: str, where: dict[str, Any] | None = None, limit: int | None = 100,
+              after: str | None = None) -> list[dict[str, Any]]:
         ot = self._types.get(type_name)
         if ot is None:
-            return super().query(type_name, where, limit)
+            return super().query(type_name, where, limit, after)
         sql, params, conditions = "", [], []
         for key, value in (where or {}).items():
             if key not in ot.properties:
                 return []
             conditions.append(f"{self._name(ot.column(key))} IS NULL" if value is None else f"{self._name(ot.column(key))} = ?")
             params += [] if value is None else [value]
+        if after is not None:
+            try:
+                key = self._key(type_name, after)
+            except (TypeError, ValueError):
+                raise StoreError(f"{type_name}: after {after!r} is not a valid "
+                                 f"{ot.properties[ot.primary_key].type}") from None
+            conditions.append(f"{ot.column(ot.primary_key)} > ?")
+            params.append(key)
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
         sql += f" ORDER BY {self._name(ot.column(ot.primary_key))}"
