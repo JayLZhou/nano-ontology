@@ -165,16 +165,25 @@ class Worker:
     def __init__(self, engine: Engine, interval: float = 15.0, sender: Sender = _post):
         self.engine, self.interval, self.sender = engine, interval, sender
         self._wake = threading.Event()
+        self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="nano-onto-webhooks", daemon=True)
         self._thread.start()
 
     def wake(self) -> None:
         self._wake.set()
 
+    def close(self) -> None:
+        """Stop future sweeps and wait for any in-flight delivery to finish."""
+        self._stop.set()
+        self._wake.set()
+        self._thread.join()
+
     def _loop(self) -> None:
-        while True:
+        while not self._stop.is_set():
             self._wake.wait(self.interval)
             self._wake.clear()
+            if self._stop.is_set():
+                return
             try:
                 deliver(self.engine, sender=self.sender)
             except Exception:  # noqa: BLE001 - keep the worker alive; failures are retried on the next sweep

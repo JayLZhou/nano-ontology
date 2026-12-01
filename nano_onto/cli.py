@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -356,37 +357,41 @@ def _main(args) -> int:
         else:
             _dump(engine.store.outbox(args.status), args.json)
     elif args.cmd in ("serve-mcp", "serve-http", "console"):
-        wake = None
-        if onto.webhooks:
-            from .webhooks import Worker
+        with ExitStack() as cleanup:
+            wake = None
+            if onto.webhooks:
+                from .webhooks import Worker
 
-            wake = Worker(engine).wake
-        if args.cmd == "serve-mcp":
-            actor = Actor(args.actor, args.role)
-            engine._check_role(actor)
-            MCPServer(engine, actor, wake).serve()
-        else:
-            if args.cmd == "console":
-                from .console import make_console
-
-                users = []
-                for pair in args.demo:
-                    if ":" not in pair:
-                        raise SystemExit(f"--demo expects USER:ROLE, got {pair!r}")
-                    users.append(Actor(*pair.split(":", 1)))
-                server = make_console(engine, args.tokens, users, args.host, args.port, tuple(args.auditor), wake)
-                what = "console" + (" (DEMO: no sign-in)" if users else "")
-                url = f"http://{args.host}:{server.server_address[1]}/"
+                worker = Worker(engine)
+                cleanup.callback(worker.close)
+                wake = worker.wake
+            if args.cmd == "serve-mcp":
+                actor = Actor(args.actor, args.role)
+                engine._check_role(actor)
+                MCPServer(engine, actor, wake).serve()
             else:
-                from .http_server import make_server
+                if args.cmd == "console":
+                    from .console import make_console
 
-                server = make_server(engine, args.tokens, args.host, args.port, tuple(args.allow_origin), wake)
-                what, url = "MCP", f"http://{args.host}:{server.server_address[1]}/mcp"
-            print(f"nano-onto {what} ({onto.stamp}) on {url}", file=sys.stderr)
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass
+                    users = []
+                    for pair in args.demo:
+                        if ":" not in pair:
+                            raise SystemExit(f"--demo expects USER:ROLE, got {pair!r}")
+                        users.append(Actor(*pair.split(":", 1)))
+                    server = make_console(engine, args.tokens, users, args.host, args.port, tuple(args.auditor), wake)
+                    what = "console" + (" (DEMO: no sign-in)" if users else "")
+                    url = f"http://{args.host}:{server.server_address[1]}/"
+                else:
+                    from .http_server import make_server
+
+                    server = make_server(engine, args.tokens, args.host, args.port, tuple(args.allow_origin), wake)
+                    what, url = "MCP", f"http://{args.host}:{server.server_address[1]}/mcp"
+                cleanup.callback(server.server_close)
+                print(f"nano-onto {what} ({onto.stamp}) on {url}", file=sys.stderr)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
     return 0
 
 
