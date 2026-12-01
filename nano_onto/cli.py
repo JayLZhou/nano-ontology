@@ -229,6 +229,11 @@ def _main(args) -> int:
 
     onto = _ontology(args)
     if args.cmd == "validate":
+        if args.json:
+            _dump({"valid": True, "name": onto.name, "version": onto.version,
+                   "object_types": len(onto.object_types), "link_types": len(onto.link_types),
+                   "actions": len(onto.action_types), "rules": sum(len(a.rules) for a in onto.action_types.values())}, True)
+            return 0
         print(
             f"ok: {onto.name} v{onto.version} -- {len(onto.object_types)} object types, "
             f"{len(onto.link_types)} link types, {len(onto.action_types)} actions, "
@@ -240,7 +245,10 @@ def _main(args) -> int:
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
         (out / "SKILL.md").write_text(render_skill(onto, args.schema, args.db), encoding="utf-8")
-        print(f"wrote {out / 'SKILL.md'}")
+        if args.json:
+            _dump({"path": str(out / "SKILL.md")}, True)
+        else:
+            print(f"wrote {out / 'SKILL.md'}")
         return 0
 
     store = open_store(args.db, onto)
@@ -271,7 +279,10 @@ def _main(args) -> int:
         if args.seed:
             with open(args.seed, encoding="utf-8") as fh:
                 counts = engine.load_seed(json.load(fh))
-        print(f"initialised {args.db}: " + (", ".join(f"{k}={v}" for k, v in counts.items()) or "empty"))
+        if args.json:
+            _dump({"database": args.db, "counts": counts}, True)
+        else:
+            print(f"initialised {args.db}: " + (", ".join(f"{k}={v}" for k, v in counts.items()) or "empty"))
     elif args.cmd == "describe":
         _dump(describe(engine, _reader(args)), args.json)
     elif args.cmd == "query":
@@ -337,7 +348,11 @@ def _main(args) -> int:
         if args.retry:
             from .webhooks import retry
 
-            print("queued again" if retry(engine, args.retry) else f"no dead delivery {args.retry!r}")
+            queued = retry(engine, args.retry)
+            if args.json:
+                _dump({"id": args.retry, "queued": queued}, True)
+            else:
+                print("queued again" if queued else f"no dead delivery {args.retry!r}")
         else:
             _dump(engine.store.outbox(args.status), args.json)
     elif args.cmd in ("serve-mcp", "serve-http", "console"):
