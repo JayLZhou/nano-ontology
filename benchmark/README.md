@@ -1,3 +1,5 @@
+**English** | [简体中文](./README_CN.md)
+
 # Benchmark: with vs. without the action layer
 
 **Question.** When an agent is asked to change business data, how often does it break a rule -- and does

@@ -1,3 +1,5 @@
+**English** | [简体中文](./architecture_cn.md)
+
 # Architecture
 
 <p align="center">
@@ -39,7 +41,7 @@ nano-onto is one engine behind several thin surfaces. An ontology file says what
 
 - **Identity is given, not verified.** nano-onto trusts whoever starts the stdio server, the holder of an HTTP token, or the CLI caller to say who the actor is. Authenticate users in front of it.
 - **Rule outcomes are visible to the actor.** A rule over a masked property reveals one fact per attempt (the attempt is audited). Do not put a secret behind a comparison the user can drive.
-- **The audit log is a table, not a ledger.** Anyone with direct write access to the database can alter it.
+- **The audit log is tamper-evident, not tamper-proof.** Each row is hash-chained to the previous one, so `nano-onto audit --verify` detects an edited, reordered or deleted row. Someone with write access to the database can still rebuild the whole chain consistently; to catch that, record the head hash `--verify` prints somewhere they cannot reach (another system, a ticket, a nightly webhook) and later run `--verify --expect-head <hash>`.
 - **Policy gaps are yours.** nano-onto enforces the rules you wrote. If nothing forbids splitting one large order into ten small ones, it is allowed.
 
 ## Modules
@@ -70,7 +72,7 @@ All of nano-onto's tables are prefixed `onto_`, so they can share a database wit
 | `onto_objects` | Objects of unmapped types, as JSON properties keyed by `(type, pk)` |
 | `onto_links` | Links of unmapped link types, `(link, from_pk, to_pk)` |
 | `onto_approvals` | Approval requests: action, parameters, requester, required and given approvals, status |
-| `onto_audit` | The audit log |
+| `onto_audit` | The audit log, each row hash-chained to the previous one |
 | `onto_outbox` | Webhook deliveries and their retry state |
 | `onto_meta`, `onto_history` | The ontology stamp and every version the database has followed |
 | `onto_counters` | Id and sequence counters |
@@ -81,6 +83,6 @@ The same code runs on SQLite, PostgreSQL and DuckDB because it only uses portabl
 
 - **Write concurrency.** One action at a time per database on PostgreSQL (advisory lock), one writer at a time on SQLite, a single process on DuckDB. Right for agent workloads, wrong for a high-throughput OLTP path.
 - **Row filters run in Python.** `visible_when` is evaluated after fetching a type's rows, not pushed down to SQL. Exact-match filters on mapped tables *are* pushed down.
-- **Read-through** needs single-column primary keys and plain-identifier names.
+- **Read-through** needs single-column primary keys; table and column names must be identifiers (SQL keywords such as `order` are fine, they are quoted).
 - **HTTP transport** has static bearer tokens and no event stream: no OAuth, no server-initiated messages.
 - **Queries are filters, one page at a time.** `where` takes exact values and operator maps (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`), combined with AND; there is no join, grouping or aggregation language, so use your database for analytics. Exact filters run in SQL; operator filters and row filters run in Python. A page that hits `limit` has `truncated: true` and `next` set to the last primary key returned; pass that key as `after` for the following page. Rows the actor may not see, or that fail a filter, are left out before the limit is applied.

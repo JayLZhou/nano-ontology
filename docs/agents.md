@@ -1,3 +1,5 @@
+**English** | [简体中文](./agents_cn.md)
+
 # Connect an agent
 
 nano-onto reaches an agent in four ways. They share one engine, so the rules, approvals, read permissions and audit log are identical; they differ in **who decides the actor**.

@@ -22,10 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "_site"
 REPO = "https://github.com/JayLZhou/nano-ontology"
 
-# output name -> (source, title, navigation group)
+# output name -> (source, title, navigation group); a "_cn" page is the Chinese version of the same page
 PAGES = {
     "walkthrough": ("docs/walkthrough.md", "Walkthrough", "Start"),
-    "walkthrough_cn": ("docs/walkthrough_cn.md", "完整流程（中文）", "Start"),
     "ontology-reference": ("docs/ontology-reference.md", "Ontology reference", "Model your domain"),
     "agents": ("docs/agents.md", "Connect an agent", "Run it"),
     "console": ("docs/console.md", "Console", "Run it"),
@@ -33,6 +32,13 @@ PAGES = {
     "architecture": ("docs/architecture.md", "Architecture", "Understand it"),
     "benchmark": ("benchmark/README.md", "Benchmark", "Understand it"),
     "changelog": ("CHANGELOG.md", "Changelog", "Understand it"),
+    "walkthrough_cn": ("docs/walkthrough_cn.md", "完整流程", "上手"),
+    "ontology-reference_cn": ("docs/ontology-reference_cn.md", "本体参考", "为业务建模"),
+    "agents_cn": ("docs/agents_cn.md", "接入 agent", "运行"),
+    "console_cn": ("docs/console_cn.md", "控制台", "运行"),
+    "cli-reference_cn": ("docs/cli-reference_cn.md", "CLI 参考", "运行"),
+    "architecture_cn": ("docs/architecture_cn.md", "架构", "原理"),
+    "benchmark_cn": ("benchmark/README_CN.md", "Benchmark", "原理"),
 }
 BY_SOURCE = {source: name for name, (source, _, _) in PAGES.items()}
 
@@ -73,9 +79,11 @@ def render(name: str) -> str:
     text = re.sub(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING)\]\n", "", text, flags=re.M)
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "md_in_html", "toc", "sane_lists"],
                              extension_configs={"toc": {"slugify": slug}})
+    chinese = name.endswith("_cn")
     groups: dict[str, list[str]] = {}
     for other, (_, label, group) in PAGES.items():
-        groups.setdefault(group, []).append(f'<a href="{other}.html"{" class=on" if other == name else ""}>{escape(label)}</a>')
+        if other.endswith("_cn") == chinese:  # the sidebar lists the pages in this page's language
+            groups.setdefault(group, []).append(f'<a href="{other}.html"{" class=on" if other == name else ""}>{escape(label)}</a>')
     nav = "".join(f"<h4>{escape(group)}</h4>{''.join(links)}" for group, links in groups.items())
     return f"""<!doctype html>
 <html lang="{'zh' if name.endswith('_cn') else 'en'}">
@@ -89,12 +97,12 @@ def render(name: str) -> str:
 <header class="top"><div class="wrap">
   <a class="logo" href="../index.html">nano-onto</a>
   <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
-    <a href="walkthrough.html">Docs</a><a class="btn small cta" href="{REPO}">GitHub</a></nav>
+    <a href="{'walkthrough_cn' if chinese else 'walkthrough'}.html">{'文档' if chinese else 'Docs'}</a><a class="btn small cta" href="{REPO}">GitHub</a></nav>
 </div></header>
 <div class="wrap doc">
   <aside class="side">{nav}</aside>
   <article class="prose">{body}
-    <p style="margin-top:48px;font-size:14px"><a href="{REPO}/blob/main/{source_path}">Edit this page on GitHub</a></p>
+    <p style="margin-top:48px;font-size:14px"><a href="{REPO}/blob/main/{source_path}">{'在 GitHub 上编辑此页' if chinese else 'Edit this page on GitHub'}</a></p>
   </article>
 </div>
 </body>

@@ -245,7 +245,7 @@ Read permissions live in the ontology and apply to every read: hidden rows look 
 
 ### Every attempt is on the record
 
-Executed, held, denied, refused, failed, even dry runs: each attempt is one audit row, written in the same transaction as the change it describes.
+Executed, held, denied, refused, failed, even dry runs: each attempt is one audit row, written in the same transaction as the change it describes. Rows are hash-chained, so `nano-onto audit --verify` shows whether any of them was edited or removed afterwards.
 
 <p align="center">
   <img src="images/terminal-audit.svg" alt="Terminal: the audit log of the session above" width="900">

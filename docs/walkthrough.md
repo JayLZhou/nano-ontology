@@ -1,3 +1,5 @@
+**English** | [简体中文](./walkthrough_cn.md)
+
 # Walkthrough: the complete flow
 
 This is the whole life of an ontology, start to finish: check it, load it, act through it, approve, read with permissions, audit, change a rule under review, hand it to an agent three different ways, and open it in a browser.
@@ -16,8 +18,6 @@ To type the commands yourself, point the CLI at a schema and a database once:
 ```bash
 export NANO_ONTO_SCHEMA=examples/procurement/ontology.yaml NANO_ONTO_DB=shop.db
 ```
-
-[中文版](./walkthrough_cn.md)
 
 ## Contents
 

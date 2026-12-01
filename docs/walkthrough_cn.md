@@ -1,3 +1,5 @@
+[English](./walkthrough.md) | **简体中文**
+
 # 完整流程
 
 这份文档把一个本体从头到尾走一遍：校验、建库、通过动作改数据、审批、按权限读取、审计、在审核下修改规则，用三种方式交给 agent，最后在浏览器里打开。
@@ -16,8 +18,6 @@ bash examples/walkthrough.sh
 ```bash
 export NANO_ONTO_SCHEMA=examples/procurement/ontology.yaml NANO_ONTO_DB=shop.db
 ```
-
-[English](./walkthrough.md)
 
 ## 1. 校验并建库
 

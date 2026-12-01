@@ -4,6 +4,14 @@
 
 Thanks to José (#4) and Rudy Celekli (#5–#24) for the first community contributions.
 
+Audit:
+
+- The audit log is a hash chain: every row stores `sha256(previous hash + its content)`. `nano-onto audit
+  --verify` reports edited, reordered, deleted or truncated rows and prints the head hash; `--expect-head`
+  proves a head recorded elsewhere is still in the chain, which also catches a consistent rewrite by
+  someone with database access. Existing databases are upgraded on open; their older rows are reported
+  as written before the chain started. (closes #3)
+
 Queries:
 
 - A query that hits its limit reports `truncated` and `next`. `onto_query`, `nano-onto query --after`,

@@ -1,3 +1,5 @@
+**English** | [简体中文](./cli-reference_cn.md)
+
 # CLI reference
 
 ```
@@ -22,6 +24,7 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 | `approve ID --actor A --role R [--note TEXT]` | Record an approval; executes the action when it is the last one. |
 | `reject ID --actor A --role R [--note TEXT]` | Close a request as rejected. |
 | `audit [--limit N] [--verbose]` | The audit log, one line per attempt; `--verbose` / `--json` add parameters and messages. |
+| `audit --verify [--expect-head HASH]` | Check the audit log's hash chain and print its head. Exit code 1 if a row was edited, reordered or deleted, or if `HASH` (a head recorded earlier) is no longer in the chain. |
 | `migrate [--dry-run] [--drop-removed] [--by NAME]` | Review and apply a changed ontology. |
 | `history` | Every ontology version this database has followed. |
 | `deliver [--watch SECONDS]` | Send queued webhooks that are due. |
@@ -64,7 +67,7 @@ and membership conditions currently run in the engine after exact SQL filtering.
 | Code | Meaning |
 |---|---|
 | 0 | The command worked. For `run` / `approve`: the action was `executed` or is `pending_approval`; for `reject`: rejected. |
-| 1 | Not found (`get`, `request`), an invalid ontology, or a migration with problems. |
+| 1 | Not found (`get`, `request`), an invalid ontology, a migration with problems, or an audit log that fails `--verify`. |
 | 2 | The action was `denied` or `invalid`, an approval was refused, the database follows a different ontology, or a database error occurred. |
 
 ## Environment

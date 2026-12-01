@@ -1,3 +1,5 @@
+**English** | [简体中文](./console_cn.md)
+
 # Console
 
 Agents reach nano-onto over MCP. People get a web console on the same engine: the ontology drawn out, the data their role may see, a form for every action, an approvals inbox and the audit log.

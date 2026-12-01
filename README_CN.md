@@ -13,15 +13,15 @@
     <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml/badge.svg?branch=main" alt="测试"></a>
     <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-blue" alt="Python 3.10 及以上"></a>
     <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-brightgreen" alt="唯一依赖 PyYAML"></a>
-    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="MCP：stdio 与 HTTP"></a>
+    <a href="./docs/agents_cn.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="MCP：stdio 与 HTTP"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
   </p>
   <p>
     <a href="https://jaylzhou.github.io/nano-ontology/">网站</a> ·
     <a href="./docs/walkthrough_cn.md">完整流程</a> ·
-    <a href="./docs/ontology-reference.md">本体参考</a> ·
-    <a href="./docs/agents.md">接入 agent</a> ·
-    <a href="./benchmark/README.md">Benchmark</a> ·
+    <a href="./docs/ontology-reference_cn.md">本体参考</a> ·
+    <a href="./docs/agents_cn.md">接入 agent</a> ·
+    <a href="./benchmark/README_CN.md">Benchmark</a> ·
     <a href="./CHANGELOG.md">更新日志</a>
   </p>
 </div>
@@ -45,13 +45,13 @@
 |---|---|
 | 两分钟看完整个流程 | [快速开始](#-快速开始)，然后 `bash examples/walkthrough.sh` |
 | 弄懂流程里的每一步 | [完整流程](./docs/walkthrough_cn.md) |
-| 给自己的业务写本体 | [本体参考](./docs/ontology-reference.md) |
-| 接到 Claude Desktop、Claude Code、Cursor 或自己的 agent 上 | [接入 agent](./docs/agents.md) |
-| 放在一个已有的数据库前面 | [直读已有表](./docs/ontology-reference.md#existing-tables-read-through) |
-| 在浏览器里用 | [控制台](./docs/console.md) |
-| 查某条命令 | [CLI 参考](./docs/cli-reference.md) |
-| 了解原理和限制 | [架构](./docs/architecture.md) |
-| 量化它带来了什么 | [Benchmark](./benchmark/README.md) |
+| 给自己的业务写本体 | [本体参考](./docs/ontology-reference_cn.md) |
+| 接到 Claude Desktop、Claude Code、Cursor 或自己的 agent 上 | [接入 agent](./docs/agents_cn.md) |
+| 放在一个已有的数据库前面 | [直读已有表](./docs/ontology-reference_cn.md#直读已有表read-through) |
+| 在浏览器里用 | [控制台](./docs/console_cn.md) |
+| 查某条命令 | [CLI 参考](./docs/cli-reference_cn.md) |
+| 了解原理和限制 | [架构](./docs/architecture_cn.md) |
+| 量化它带来了什么 | [Benchmark](./benchmark/README_CN.md) |
 
 ## 📦 安装
 
@@ -131,7 +131,7 @@ Claude Code：
 claude mcp add procurement -- nano-onto serve-mcp --schema /abs/path/ontology.yaml --db /abs/path/shop.db --actor alice --role employee
 ```
 
-每个动作变成一个 tool，描述里列出它的规则；另有 `onto_describe`、`onto_query`、`onto_get`、`onto_explain`、`onto_request_status`、`onto_pending_approvals`、`onto_approve`、`onto_reject`。详见[接入 agent](./docs/agents.md)。
+每个动作变成一个 tool，描述里列出它的规则；另有 `onto_describe`、`onto_query`、`onto_get`、`onto_explain`、`onto_request_status`、`onto_pending_approvals`、`onto_approve`、`onto_reject`。详见[接入 agent](./docs/agents_cn.md)。
 
 </details>
 
@@ -144,7 +144,7 @@ nano-onto serve-http --tokens tokens.yaml --port 8765
 # POST http://127.0.0.1:8765/mcp      Authorization: Bearer nonto_...
 ```
 
-决定"谁在操作"的是 token，不是模型。撤销 token 立即生效。详见[接入 agent](./docs/agents.md#mcp-over-http)。
+决定"谁在操作"的是 token，不是模型。撤销 token 立即生效。详见[接入 agent](./docs/agents_cn.md#通过-http-使用-mcp)。
 
 </details>
 
@@ -206,7 +206,7 @@ nano-onto console --demo alice:employee --demo bob:dept_manager --demo carol:cfo
 nano-onto console --tokens tokens.yaml --auditor cfo                                              # 正式使用：一人一个 token
 ```
 
-→ [控制台](./docs/console.md)
+→ [控制台](./docs/console_cn.md)
 
 ### 模型说不动的规则
 
@@ -221,7 +221,7 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
 
 这只是一个小模型在一个小领域上的结果，每个对照臂 81 轮——请当作方向，而不是排行榜。图中这次运行用的是同样 27 个请求早先的中文表述；用英文表述的重跑尚未完成。
 
-→ [Benchmark：方法、数字、注意事项](./benchmark/README.md)
+→ [Benchmark：方法、数字、注意事项](./benchmark/README_CN.md)
 
 ### 审批与职责分离
 
@@ -241,17 +241,17 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
   <img src="images/terminal-permissions.svg" alt="终端：员工只看到自己的采购单和脱敏后的收款账号，财务总监能看到账号" width="900">
 </p>
 
-→ [读权限](./docs/ontology-reference.md#read-permissions)
+→ [读权限](./docs/ontology-reference_cn.md#读权限)
 
 ### 每一次尝试都有记录
 
-执行了的、待审批的、被拒绝的、被拦下的、失败的，甚至试运行：每次尝试一条审计记录，和它描述的那次变更在同一个事务里写入。
+执行了的、待审批的、被拒绝的、被拦下的、失败的，甚至试运行：每次尝试一条审计记录，和它描述的那次变更在同一个事务里写入。记录之间用哈希串成链，`nano-onto audit --verify` 能查出事后是否有记录被改动或删除。
 
 <p align="center">
   <img src="images/terminal-audit.svg" alt="终端：上面这次会话的审计日志" width="900">
 </p>
 
-→ [一个动作到底做了什么](./docs/architecture.md#what-one-action-does)
+→ [一个动作到底做了什么](./docs/architecture_cn.md#一个动作到底做了什么)
 
 ### 在审核下修改规则
 
@@ -261,7 +261,7 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
   <img src="images/terminal-migrate.svg" alt="终端：规则改动先被拒绝，用 migrate --dry-run 审阅，应用后生效" width="900">
 </p>
 
-→ [修改本体](./docs/ontology-reference.md#changing-the-ontology)
+→ [修改本体](./docs/ontology-reference_cn.md#修改本体)
 
 ### 直接管住你已有的数据库
 
@@ -271,7 +271,7 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
   <img src="images/terminal-readthrough.svg" alt="终端：在已有 ERP 数据库上执行动作，CHECK 约束使动作回滚，Webhook 投递成功" width="900">
 </p>
 
-→ [直读已有表](./docs/ontology-reference.md#existing-tables-read-through) · [Webhook](./docs/ontology-reference.md#webhooks)
+→ [直读已有表](./docs/ontology-reference_cn.md#直读已有表read-through) · [Webhook](./docs/ontology-reference_cn.md#webhook)
 
 ## ✍️ 一个动作长这样
 
@@ -302,7 +302,7 @@ action_types:
         to: params.supplier
 ```
 
-规则用一个安全的小表达式语言写：用 `ast` 解析、白名单检查、解释执行，从不 `eval`。整个文件在加载时就被检查——规则引用了不存在的属性、效果漏填了必填属性、键名拼错（比如把 `allowed_roles` 写成 `allowed_role`），都会在任何 agent 调用之前报错。完整语法见[本体参考](./docs/ontology-reference.md)。
+规则用一个安全的小表达式语言写：用 `ast` 解析、白名单检查、解释执行，从不 `eval`。整个文件在加载时就被检查——规则引用了不存在的属性、效果漏填了必填属性、键名拼错（比如把 `allowed_roles` 写成 `allowed_role`），都会在任何 agent 调用之前报错。完整语法见[本体参考](./docs/ontology-reference_cn.md)。
 
 ## 架构
 
@@ -313,17 +313,16 @@ action_types:
   </picture>
 </p>
 
-所有接入方式——MCP（stdio / HTTP）、CLI、Python API——背后是同一个引擎，每个动作都是一个串行事务：角色检查、参数、规则、审批、效果、审计。语义、模块划分和需要知道的限制见[架构](./docs/architecture.md)。
+所有接入方式——MCP（stdio / HTTP）、CLI、Python API——背后是同一个引擎，每个动作都是一个串行事务：角色检查、参数、规则、审批、效果、审计。语义、模块划分和需要知道的限制见[架构](./docs/architecture_cn.md)。
 
 ## 文档
 
 - **上手：** [完整流程](./docs/walkthrough_cn.md) · [Walkthrough (English)](./docs/walkthrough.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
-- **为业务建模：** [本体参考](./docs/ontology-reference.md) · [读权限](./docs/ontology-reference.md#read-permissions) · [直读已有表](./docs/ontology-reference.md#existing-tables-read-through) · [Webhook](./docs/ontology-reference.md#webhooks) · [迁移](./docs/ontology-reference.md#changing-the-ontology)
-- **运行：** [接入 agent](./docs/agents.md) · [控制台](./docs/console.md) · [CLI 参考](./docs/cli-reference.md)
-- **原理：** [架构](./docs/architecture.md) · [Benchmark](./benchmark/README.md) · [更新日志](./CHANGELOG.md)
+- **为业务建模：** [本体参考](./docs/ontology-reference_cn.md) · [读权限](./docs/ontology-reference_cn.md#读权限) · [直读已有表](./docs/ontology-reference_cn.md#直读已有表read-through) · [Webhook](./docs/ontology-reference_cn.md#webhook) · [迁移](./docs/ontology-reference_cn.md#修改本体)
+- **运行：** [接入 agent](./docs/agents_cn.md) · [控制台](./docs/console_cn.md) · [CLI 参考](./docs/cli-reference_cn.md)
+- **原理：** [架构](./docs/architecture_cn.md) · [Benchmark](./benchmark/README_CN.md) · [更新日志](./CHANGELOG.md)
 - **示例：** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
 
-参考类文档目前只有英文版。
 
 ## 路线图
 

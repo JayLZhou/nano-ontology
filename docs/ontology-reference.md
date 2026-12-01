@@ -1,3 +1,5 @@
+**English** | [简体中文](./ontology-reference_cn.md)
+
 # Ontology reference
 
 An ontology is one YAML file. This page lists everything that can go in it. The two complete examples are [`examples/procurement/ontology.yaml`](../examples/procurement/ontology.yaml) (roles, approvals, read permissions) and [`examples/erp_readthrough/ontology.yaml`](../examples/erp_readthrough/ontology.yaml) (existing tables, webhooks).
