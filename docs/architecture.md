@@ -81,6 +81,8 @@ All of nano-onto's tables are prefixed `onto_`, so they can share a database wit
 
 The same code runs on SQLite, PostgreSQL and DuckDB because it only uses portable SQL; the test suite runs every scenario on all three.
 
+With `--graph-db shop.lbdb` (or a `*.lbdb` / `ladybug://` path as `--db`, whose SQLite sibling holds the OLTP data), SQLite stays the system of record while the object/link graph is replicated into LadybugDB -- the same split as `ladybug-memory-rs`, where every `remember` is first a SQLite row and the graph is a converged replica: commits replicate nodes before edges and converge fully on `sync()`; link reads and the new `traverse` / `shortest_path` queries are served from LadybugDB, falling back to SQLite inside a transaction, when the replica is dirty, or when LadybugDB errors.
+
 ## Limits worth knowing
 
 - **Write concurrency.** One action at a time per database on PostgreSQL (advisory lock), one writer at a time on SQLite, a single process on DuckDB. Right for agent workloads, wrong for a high-throughput OLTP path.

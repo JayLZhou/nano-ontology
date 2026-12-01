@@ -42,7 +42,7 @@
 - **The action layer, not just the semantic layer:** Knowledge graphs tell an agent what exists. nano-onto also defines what it may *do* — typed actions with parameters, rules, approvals and effects — so an agent can change business data without being trusted to remember the policy.
 - **Rules the model cannot talk its way past:** Rules are deterministic expressions checked by code. With the rules only in its prompt, a model in our benchmark broke one in 43% of episodes, and in every episode where the user pushed; behind nano-onto: 0%.
 - **Approvals, permissions and audit built in:** Multi-role approval with separation of duties, row- and property-level read permissions, and an audit log of every attempt — including the refused ones, with the rule that refused them.
-- **Works with the agents and databases you have:** One MCP server (stdio or HTTP) for Claude Desktop, Claude Code, Cursor, nanobot or your own agent. SQLite by default, PostgreSQL and DuckDB supported, or map the ontology onto your existing tables and leave the data where it is.
+- **Works with the agents and databases you have:** One MCP server (stdio or HTTP) for Claude Desktop, Claude Code, Cursor, nanobot or your own agent. SQLite by default, PostgreSQL and DuckDB supported, or map the ontology onto your existing tables and leave the data where it is. Pass `--graph-db shop.lbdb` (or name a `*.lbdb` file as `--db`) to replicate the object/link graph into LadybugDB for native graph queries while SQLite stays the system of record.
 - **Ask what an action would change, and what if:** A causal layer on top of the ontology. Declare values computed from others (a supplier's open exposure, a department's remaining budget) and rules that check an action's *consequences*. Then ask what an action would change, how a refused request could go through, why a value is what it is, and what would have happened under other rules, all simulated in a shadow world that never touches your data.
 - **A console for people, too:** The same engine serves a web console — the ontology drawn out, data as your role may see it, action forms with dry runs, an approvals inbox and the audit log — with no frontend build and no extra dependency.
 - **Small enough to read:** A ~3,200-line core with one dependency (PyYAML); optional modules — the causal layer, read-through, migrations, webhooks, HTTP, the console — add about 1,800 lines and one HTML page. Run `bash core_lines.sh` to count it yourself.
@@ -73,12 +73,13 @@ python -m pip install -e .
 ```
 
 <details>
-<summary>Optional extras: PostgreSQL, DuckDB, development tools</summary>
+<summary>Optional extras: PostgreSQL, DuckDB, LadybugDB, development tools</summary>
 
 ```bash
 python -m pip install -e ".[postgres]"   # postgresql:// stores (psycopg)
 python -m pip install -e ".[duckdb]"     # duckdb:// stores
-python -m pip install -e ".[dev]"        # pytest, ruff, duckdb
+python -m pip install -e ".[ladybug]"    # LadybugDB graph replica (ladybug)
+python -m pip install -e ".[dev]"        # pytest, ruff, duckdb, ladybug
 ```
 
 </details>
@@ -368,7 +369,7 @@ One engine sits behind every surface — MCP over stdio, MCP over HTTP, the CLI 
 ## Roadmap
 
 - [x] Row- and property-level read permissions
-- [x] PostgreSQL and DuckDB stores; read-through to existing tables
+- [x] PostgreSQL and DuckDB stores; read-through to existing tables; LadybugDB graph replica
 - [x] Webhooks with a transactional outbox and retries
 - [x] Ontology versioning and reviewed migrations
 - [x] MCP over HTTP with per-user tokens
@@ -389,7 +390,7 @@ python -m pip install -e ".[dev]"
 ruff check . && pytest && bash examples/walkthrough.sh
 ```
 
-The suite runs every backend it can find: SQLite always, DuckDB if installed, PostgreSQL against `$NANO_ONTO_TEST_PG` (or a throwaway embedded server if the `pgserver` package is installed).
+The suite runs every backend it can find: SQLite always, DuckDB and LadybugDB if installed, PostgreSQL against `$NANO_ONTO_TEST_PG` (or a throwaway embedded server if the `pgserver` package is installed).
 
 <p align="center">
   <em>Thanks for visiting nano-onto. MIT License.</em>

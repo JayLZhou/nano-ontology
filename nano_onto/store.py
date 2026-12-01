@@ -478,8 +478,37 @@ class Store:
         )
 
 
-def open_store(path: str = ":memory:", onto: Any = None) -> Store:
-    """Open a store; if the ontology maps types or links onto existing tables, read through to them."""
+def open_store(path: str = ":memory:", onto: Any = None, graph: str | bool | None = None) -> Store:
+    """Open a store; if the ontology maps types or links onto existing tables, read through to them.
+
+    Pass ``graph`` (a ``*.lbdb`` file, a ``ladybug://`` URL or ``":memory:"``) -- or set
+    ``$NANO_ONTO_GRAPH`` -- to keep SQLite as the system of record and replicate the
+    object/link graph into LadybugDB for native graph queries (see
+    :mod:`nano_onto.ladybug_store`). A ``path`` that itself is a ``*.lbdb`` file or a
+    ``ladybug://`` URL implies a graph replica with a ``*.sqlite`` sibling as the OLTP database.
+    """
+    import os
+
+    from .ladybug_graph import is_ladybug_path, sibling_ladybug_path, sibling_sqlite_path
+
+    graph_path = graph if graph is not None else os.environ.get("NANO_ONTO_GRAPH")
+    if graph_path is True or (isinstance(graph_path, str) and graph_path.strip().lower() in ("auto", "1", "true", "yes")):
+        graph_path = sibling_ladybug_path(str(path))
+    elif isinstance(graph_path, str) and not graph_path.strip():
+        graph_path = None
+    if graph_path is not None and is_ladybug_path(str(path)):
+        raise StoreError(f"--db {path!r} already names a LadybugDB graph; pass the SQLite path as --db and this as --graph-db")
+    if graph_path is None and is_ladybug_path(str(path)):
+        ladybug_path, sqlite_path = str(path), sibling_sqlite_path(str(path))
+    elif graph_path is not None:
+        ladybug_path, sqlite_path = str(graph_path), str(path)
+    else:
+        ladybug_path = None  # type: ignore[assignment]
+        sqlite_path = str(path)
+    if ladybug_path is not None:
+        from .ladybug_store import LadybugStore
+
+        return LadybugStore(sqlite_path, ladybug_path, onto)  # type: ignore[return-value]
     if onto is not None and onto.mapped:
         from .tables import MappedStore
 
