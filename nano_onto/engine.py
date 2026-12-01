@@ -506,6 +506,9 @@ class Engine:
                     ot, {k: _value(v, env) for k, v in effect.values.items()}, partial=True
                 )
                 target.props = self.store.update(ot.name, target.pk, changes)
+                for view in (*resolved.values(), *env.values()):
+                    if isinstance(view, ObjectView) and view == target:
+                        view.props = target.props
                 result.updated.append(f"{ot.name}:{target.pk}")
             elif effect.kind == "webhook":
                 result.webhooks.append(self.store.enqueue(effect.target, {
