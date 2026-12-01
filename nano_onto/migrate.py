@@ -143,7 +143,7 @@ def _plan_objects(store: Store, onto: Ontology, old_types: dict[str, Any], drop_
             new: dict[str, Any] = {}
             used = set()
             for prop in ot.properties.values():
-                key = _renamed(prop, prop.name, row, ot.properties)
+                key = _renamed(prop, prop.name, row, ot.properties, out)
                 used.add(key)
                 value = row.get(key)
                 where = f"{ot.name} {row.get(old_pk)!r}: {prop.name}"
