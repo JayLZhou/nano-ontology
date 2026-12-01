@@ -238,7 +238,7 @@ class MCPServer:
                 continue
             try:
                 message = json.loads(line)
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
                 response: dict[str, Any] | None = _error(None, -32700, "parse error")
             else:
                 if isinstance(message, list):  # batch
