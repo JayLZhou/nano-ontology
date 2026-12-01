@@ -2,7 +2,9 @@
 
 Schema and database default to ``$NANO_ONTO_SCHEMA`` / ``$NANO_ONTO_DB``, then to
 ``ontology.yaml`` / ``nano_onto.db`` in the current directory. ``--db`` also takes
-``postgresql://...`` and ``duckdb://file`` URLs.
+``postgresql://...`` and ``duckdb://file`` URLs, and ``*.lbdb`` / ``ladybug://`` paths
+(SQLite stays the system of record; the object/link graph is replicated to LadybugDB).
+``--graph-db`` (or ``$NANO_ONTO_GRAPH``) attaches a LadybugDB graph replica to any ``--db``.
 """
 
 from __future__ import annotations
@@ -38,6 +40,9 @@ def _add_common(p: argparse.ArgumentParser, db: bool = True, actor: str | None =
     p.add_argument("--schema", default=os.environ.get("NANO_ONTO_SCHEMA", "ontology.yaml"))
     if db:
         p.add_argument("--db", default=os.environ.get("NANO_ONTO_DB", "nano_onto.db"))
+        p.add_argument("--graph-db", default=os.environ.get("NANO_ONTO_GRAPH"),
+                       help="LadybugDB graph replica (*.lbdb, ladybug:// URL or :memory:); "
+                       "SQLite stays the system of record and graph queries are served from LadybugDB")
     if actor:
         for flag, env in (("--actor", "NANO_ONTO_ACTOR"), ("--role", "NANO_ONTO_ROLE")):
             p.add_argument(flag, default=os.environ.get(env), required=actor == "required" and env not in os.environ)
@@ -350,7 +355,7 @@ def _main(args) -> int:
             print(f"wrote {out / 'SKILL.md'}")
         return 0
 
-    store = open_store(args.db, onto)
+    store = open_store(args.db, onto, graph=getattr(args, "graph_db", None))
     if args.cmd == "migrate":
         from .migrate import migrate
 

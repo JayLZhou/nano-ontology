@@ -6,7 +6,7 @@
 nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 ```
 
-`--schema` defaults to `$NANO_ONTO_SCHEMA`, then `ontology.yaml`. `--db` defaults to `$NANO_ONTO_DB`, then `nano_onto.db`; it takes a SQLite file, `postgresql://user:pass@host/db` or `duckdb://file.duckdb`. `--actor` and `--role` default to `$NANO_ONTO_ACTOR` and `$NANO_ONTO_ROLE`. `--json` prints machine-readable output.
+`--schema` defaults to `$NANO_ONTO_SCHEMA`, then `ontology.yaml`. `--db` defaults to `$NANO_ONTO_DB`, then `nano_onto.db`; it takes a SQLite file, `postgresql://user:pass@host/db`, `duckdb://file.duckdb`, or a `*.lbdb` / `ladybug://` LadybugDB graph path (SQLite sibling holds the OLTP data). `--graph-db` (default `$NANO_ONTO_GRAPH`) attaches a LadybugDB graph replica to any `--db`: SQLite stays the system of record while link reads and graph queries are served from LadybugDB. `--actor` and `--role` default to `$NANO_ONTO_ACTOR` and `$NANO_ONTO_ROLE`. `--json` prints machine-readable output.
 
 ## Commands
 
@@ -79,6 +79,7 @@ and membership conditions currently run in the engine after exact SQL filtering.
 | Variable | Used for |
 |---|---|
 | `NANO_ONTO_SCHEMA`, `NANO_ONTO_DB` | Defaults for `--schema` and `--db` |
+| `NANO_ONTO_GRAPH` | Default for `--graph-db` (LadybugDB graph replica) |
 | `NANO_ONTO_ACTOR`, `NANO_ONTO_ROLE` | Defaults for `--actor` and `--role` |
 | `NANO_ONTO_TODAY` | Overrides `today()` in expressions (tests, replays) |
 | `${ANY_NAME}` in a webhook `url`, `headers` or `secret_env` | Resolved when the webhook is delivered |

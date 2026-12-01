@@ -12,6 +12,12 @@ WORK=$(mktemp -d)
 trap 'kill "${SERVER:-}" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 cp examples/procurement/ontology.yaml "$WORK/ontology.yaml"
 export NANO_ONTO_SCHEMA="$WORK/ontology.yaml" NANO_ONTO_DB="$WORK/shop.db"
+if python3 -c "import ladybug" 2>/dev/null; then
+  export NANO_ONTO_GRAPH="$WORK/shop.lbdb"  # SQLite stays the system of record; the graph replicates to LadybugDB
+  echo "graph replica: every object/link also lands in $NANO_ONTO_GRAPH (pip install -e '.[ladybug]' provides it)" >&2
+else
+  echo "ladybug not installed: running on SQLite only (pip install -e '.[ladybug]' adds the graph replica)" >&2
+fi
 
 exec 3>&1  # commands are echoed here, so `run ... | filter` only filters the command's own output
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -117,4 +123,4 @@ run nano-onto replay --without "$SIGNED"
 step "19. The causal graph"
 run nano-onto causal
 
-printf '\n\033[1mDone.\033[0m The whole flow ran against %s (now deleted).\n' "$NANO_ONTO_DB"
+printf '\n\033[1mDone.\033[0m The whole flow ran against %s%s (now deleted).\n' "$NANO_ONTO_DB" "${NANO_ONTO_GRAPH:+ + graph replica $NANO_ONTO_GRAPH}"

@@ -18,6 +18,7 @@ __all__ = [
     "Actor",
     "Engine",
     "ExprError",
+    "LadybugStore",
     "ObjectView",
     "Ontology",
     "QueryPage",
@@ -27,3 +28,11 @@ __all__ = [
     "VersionError",
     "open_store",
 ]
+
+
+def __getattr__(name: str):
+    if name == "LadybugStore":
+        from .ladybug_store import LadybugStore
+
+        return LadybugStore
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

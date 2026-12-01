@@ -15,7 +15,8 @@ keywords = ["ontology", "agents", "mcp", "knowledge-graph", "palantir", "llm"]
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.1"]
 duckdb = ["duckdb>=1.0"]
-dev = ["pytest>=7", "duckdb>=1.0", "ruff>=0.4"]
+ladybug = ["ladybug>=0.23.1"]
+dev = ["pytest>=7", "duckdb>=1.0", "ladybug>=0.23.1", "ruff>=0.4"]
 
 [project.scripts]
 nano-onto = "nano_onto.cli:main"
