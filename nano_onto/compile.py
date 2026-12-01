@@ -112,7 +112,8 @@ def render_skill(onto: Ontology, schema_path: str = "ontology.yaml", db_path: st
         "## Look things up",
         "",
         "```bash",
-        "nano-onto query <Type> [--where key=value] [--limit N] [--after <id>] --actor <user id> --role <role>",
+        "nano-onto query <Type> [--where key=value] [--where-json '{...}'] [--limit N] [--after <id>] "
+        "--actor <user id> --role <role>",
         "nano-onto get <Type> <id> --actor <user id> --role <role>",
         "nano-onto explain <action> --param k=v ...   # dry run: which rules would fire",
         "nano-onto request <request id>               # has a held action happened yet?",

@@ -13,7 +13,7 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 | `validate` | Check an ontology file. Needs no database. |
 | `init [--seed FILE]` | Create the database, stamp it with the ontology, optionally load seed data (`{"objects": {Type: [...]}, "links": [{type, from, to}]}`). |
 | `describe [--actor A --role R]` | Types, properties, links, roles and actions. |
-| `query TYPE [--where k=v ...] [--limit N] [--after PK] [--actor A --role R]` | One page of objects, ordered by primary key. The output is `{objects, truncated, next}`; pass `next` as `--after` for the following page. |
+| `query TYPE [--where k=v ...] [--where-json JSON] [--limit N] [--after PK] [--actor A --role R]` | One page of objects, ordered by primary key, with exact (`--where`) or operator (`--where-json '{"amount": {"gt": 50000}}'`) filters. The output is `{objects, truncated, next}`; pass `next` as `--after` for the following page. |
 | `get TYPE ID [--actor A --role R]` | One object and its links. |
 | `explain ACTION -p k=v ... --actor A --role R` | Dry-run an action and print the rule trace. |
 | `run ACTION -p k=v ... --actor A --role R` | Execute an action. `--params-json '{...}'` is an alternative to `-p`. |
@@ -35,6 +35,29 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 ## Reading as someone
 
 `describe`, `query` and `get` show everything when run without `--actor/--role`: that is the operator's view. With both flags they show what that actor may see -- hidden rows are left out and hidden properties print as `***`.
+
+## Query filters
+
+Exact values keep the existing syntax, such as `--where status=approved`.
+Use `--where-json` for comparison or membership conditions.
+
+```bash
+nano-onto query PurchaseOrder --where-json '{"amount":{"gte":10000,"lt":50000},"status":{"in":["approved","paid"]}}'
+```
+
+The operator names are `eq`, `ne`, `gt`, `gte`, `lt`, `lte` and `in`.
+Conditions on one property, and conditions across properties, are combined with AND.
+Operands are coerced to the property's declared type, just like exact values.
+An `in` operand must be a list. An empty list matches no rows.
+Ordering is available for number, integer, string and date properties.
+A null stored value fails ordering conditions; use `eq: null`, `ne: null`
+or an `in` list containing null for explicit null matching.
+Ordering against a null operand and ordering booleans are refused.
+
+`--where` takes precedence for a property also supplied by `--where-json`.
+Hidden properties cannot be used by any operator, and hidden rows are omitted.
+The limit is applied after conditions and row visibility are checked. Comparison
+and membership conditions currently run in the engine after exact SQL filtering.
 
 ## Exit codes
 

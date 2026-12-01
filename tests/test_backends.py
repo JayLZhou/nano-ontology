@@ -202,3 +202,18 @@ def test_mapped_ontology_needs_open_store():
     onto = Ontology.load(EXAMPLES / "erp_readthrough" / "ontology.yaml")
     with pytest.raises(Exception, match="open_store"):
         Engine(onto, Store())
+
+
+
+def test_typed_operator_queries_across_document_backends(url):
+    eng = make_engine(store=Store(url))
+    assert [r["po_id"] for r in eng.query("PurchaseOrder", {"amount": {"gt": "8600"}}, limit=1)] == ["PO-0002"]
+    assert eng.query("PurchaseOrder", {"amount": {"gt": "8600"}}, actor=ALICE) == []
+    assert [r["supplier_id"] for r in eng.query("Supplier", {"blacklisted": {"in": ["true"]}})] == ["S-003"]
+    eng.store.close()
+
+
+def test_typed_operator_queries_across_readthrough_backends(erp):
+    assert [r["supplier_id"] for r in erp.query("Supplier", {"credit_limit": {"gte": "5000"}, "active": True})] == [1, 2]
+    assert [r["supplier_id"] for r in erp.query("Supplier", {"supplier_id": {"in": ["1", 3]}})] == [1, 3]
+    assert [r["po_no"] for r in erp.query("PurchaseOrder", {"due": {"gte": "2026-03-01", "lt": "2026-04-01"}})] == ["PO-0001"]

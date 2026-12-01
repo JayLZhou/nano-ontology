@@ -44,14 +44,18 @@ def _add_common(p: argparse.ArgumentParser, db: bool = True, actor: str | None =
     p.add_argument("--json", action="store_true", help="machine-readable output")
 
 
-def _parse_params(pairs: list[str] | None, raw_json: str | None) -> dict[str, Any]:
+def _json_object(raw_json: str | None, flag: str) -> dict[str, Any]:
     try:
-        params = json.loads(raw_json) if raw_json else {}
+        value = json.loads(raw_json) if raw_json else {}
     except json.JSONDecodeError as exc:
-        raise SystemExit(f"--params-json is not valid JSON: {exc}") from None
-    if not isinstance(params, dict):
-        raise SystemExit("--params-json must be a JSON object")
-    return {**params, **_pairs(pairs, "--param")}
+        raise SystemExit(f"{flag} is not valid JSON: {exc}") from None
+    if not isinstance(value, dict):
+        raise SystemExit(f"{flag} must be a JSON object")
+    return value
+
+
+def _parse_params(pairs: list[str] | None, raw_json: str | None) -> dict[str, Any]:
+    return {**_json_object(raw_json, "--params-json"), **_pairs(pairs, "--param")}
 
 
 def _pairs(pairs: list[str] | None, flag: str) -> dict[str, str]:
@@ -123,7 +127,8 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("query", help="list one page of objects (as --actor/--role sees them, if given)")
     _add_common(p, actor="optional")
     p.add_argument("type")
-    p.add_argument("--where", action="append", help="key=value (exact match)")
+    p.add_argument("--where", action="append", help="key=value (exact match; overrides --where-json)")
+    p.add_argument("--where-json", help="filters as a JSON object, including comparison/in operators")
     p.add_argument("--limit", type=int, default=50)
     p.add_argument("--after", help="primary key returned as next on the previous page")
 
@@ -288,7 +293,7 @@ def _main(args) -> int:
     elif args.cmd == "describe":
         _dump(describe(engine, _reader(args)), args.json)
     elif args.cmd == "query":
-        where = _pairs(args.where, "--where")
+        where = {**_json_object(args.where_json, "--where-json"), **_pairs(args.where, "--where")}
         _dump(engine.query(args.type, where or None, args.limit, _reader(args), after=args.after).to_dict(), args.json)
     elif args.cmd == "get":
         obj = engine.get(args.type, args.id, _reader(args))

@@ -26,15 +26,19 @@ _BUILTINS: dict[str, dict[str, Any]] = {
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     "onto_query": {
-        "description": "List one page of objects of a type, optionally filtered by exact property values. "
-        "You only see what your role may read: hidden rows are left out and hidden properties show as ***. "
-        "The result is {objects, truncated, next}. If truncated is true the page is not the full set: "
-        "call again with after set to next. Stop when truncated is false.",
+        "description": "List one page of objects of a type, filtered by exact values or by operator maps "
+        "(eq, ne, gt, gte, lt, lte, in). You only see what your role may read: hidden rows are left out and "
+        "hidden properties show as ***. The result is {objects, truncated, next}. If truncated is true the page "
+        "is not the full set: call again with after set to next. Stop when truncated is false.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "type": {"type": "string", "description": "Object type name"},
-                "where": {"type": "object", "description": "Exact-match filters, e.g. {\"status\": \"approved\"}"},
+                "where": {
+                    "type": "object",
+                    "description": "Exact values or operator maps: eq, ne, gt, gte, lt, lte, in. "
+                    "E.g. {\"amount\": {\"gt\": 50000}}",
+                },
                 "limit": {"type": "integer", "default": 50, "minimum": 1},
                 "after": {"type": "string", "description": "Primary key returned as next on the previous page"},
             },
