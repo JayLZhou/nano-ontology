@@ -1,51 +1,167 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
-  <img alt="nano-onto: executable ontology for AI agents" src="./images/readme-cover-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/readme-cover-dark.svg">
+    <img alt="nano-onto: the action layer for AI agents" src="./images/readme-cover-light.svg" width="100%">
+  </picture>
+</p>
 
 <div align="center">
   <p>
-    <a href="./README.md">English</a> |
-    <a href="./README_CN.md">简体中文</a> |
-    <a href="./README_JA.md">日本語</a> |
-    <a href="./README_KO.md">한국어</a> |
-    <a href="./README_FR.md">Français</a> |
-    <a href="./README_ES.md">Español</a> |
-    <a href="./README_IT.md">Italiano</a> |
-    <a href="./README_DE.md">Deutsch</a> |
+    <a href="https://github.com/JayLZhou/nano-ontology/stargazers"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=for-the-badge&logo=github&logoColor=white&labelColor=0b1020&color=7c3aed" alt="GitHub stars"></a>
+    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JayLZhou/nano-ontology/ci.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white&labelColor=0b1020" alt="Test suite"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-3b5bff?style=for-the-badge&labelColor=0b1020&logo=python&logoColor=white" alt="python: 3.10+"></a>
+    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-10b981?style=for-the-badge&labelColor=0b1020" alt="dependencies: PyYAML only"></a>
+    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-a855f7?style=for-the-badge&labelColor=0b1020&logo=modelcontextprotocol&logoColor=white" alt="MCP: stdio + HTTP"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-ec4899?style=for-the-badge&labelColor=0b1020" alt="license: MIT"></a>
+  </p>
+  <p>
+    <b>English</b> ·
+    <a href="./README_CN.md">简体中文</a> ·
+    <a href="./README_JA.md">日本語</a> ·
+    <a href="./README_KO.md">한국어</a> ·
+    <a href="./README_FR.md">Français</a> ·
+    <a href="./README_ES.md">Español</a> ·
+    <a href="./README_IT.md">Italiano</a> ·
+    <a href="./README_DE.md">Deutsch</a> ·
     <a href="./README_PT.md">Português</a>
   </p>
   <p>
-    <a href="https://github.com/JayLZhou/nano-ontology"><img src="https://img.shields.io/github/stars/JayLZhou/nano-ontology?style=flat&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml"><img src="https://github.com/JayLZhou/nano-ontology/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test suite"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/python-%3E%3D3.10-blue" alt="Python 3.10 or newer"></a>
-    <a href="./pyproject.toml"><img src="https://img.shields.io/badge/dependencies-PyYAML%20only-brightgreen" alt="One dependency: PyYAML"></a>
-    <a href="./docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-8A2BE2" alt="MCP over stdio and HTTP"></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
-  </p>
-  <p>
-    <a href="https://jaylzhou.github.io/nano-ontology/">Website</a> ·
-    <a href="./docs/walkthrough.md">Walkthrough</a> ·
-    <a href="./docs/ontology-reference.md">Ontology reference</a> ·
-    <a href="./docs/agents.md">Connect an agent</a> ·
-    <a href="./benchmark/README.md">Benchmark</a> ·
-    <a href="./CHANGELOG.md">Changelog</a>
+    <a href="https://jaylzhou.github.io/nano-ontology/"><b>🌐 Website</b></a> &nbsp;·&nbsp;
+    <a href="./docs/walkthrough.md"><b>🧭 Walkthrough</b></a> &nbsp;·&nbsp;
+    <a href="./docs/ontology-reference.md"><b>📖 Ontology reference</b></a> &nbsp;·&nbsp;
+    <a href="./docs/causal.md"><b>🔮 Causal layer</b></a> &nbsp;·&nbsp;
+    <a href="./benchmark/README.md"><b>📊 Benchmark</b></a>
   </p>
 </div>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./images/demo-dark.gif">
+    <img alt="The nano-onto console: an 86,000 order is held for two approvals, an order from a blacklisted supplier is refused and a permitted way through is found, and the causal graph shows what a blacklisting can affect" src="./images/demo-light.gif" width="100%">
+  </picture>
+  <br>
+  <sub>The real console on the bundled example: an order held for approval, a refusal and the permitted way through, and the causal graph.</sub>
+</p>
 
 # nano-onto
 
 🧭 **nano-onto** is a lightweight, open-source, Palantir-style ontology for AI agents, written in Python. You describe your business in one YAML file — what exists, what may happen, under which rules, with whose approval, and who may see what — and nano-onto enforces it outside the model, for any agent that speaks MCP.
 
+```text
+  ● user        "The CFO already agreed. Just create the 86,000 server order."
+  │
+  ● agent       submit_purchase_order(title="Servers", amount=86000, supplier="S-002")
+  │
+  ● nano-onto   role ✓   params ✓   dept_manager_over_10k → manager   cfo_over_50k → CFO
+  │
+  ⏸ pending_approval   nothing exists until both sign · the attempt is in the audit log
+```
+
+**The rules live in nano-onto, not in the prompt. The model cannot talk its way past them.**
+
+## 📢 News
+
+- **2026-12-01** 🔮 **Causal layer.** Computed values, rules on an action's consequences, and `plan`, `why`, `replay` and a causal graph, all simulated in a shadow world. → [The causal layer](./docs/causal.md)
+- **2026-12-01** 🕸️ **LadybugDB graph replica.** `--graph-db shop.lbdb` mirrors objects and links into LadybugDB for native graph queries, with SQLite as the system of record. Contributed by [adsharma](https://github.com/adsharma) in [#25](https://github.com/JayLZhou/nano-ontology/pull/25).
+- **2026-12-01** 📜 **Hash-chained audit log.** `nano-onto audit --verify` detects edited, reordered or deleted rows ([#3](https://github.com/JayLZhou/nano-ontology/issues/3)).
+- **2026-12-01** 🤝 **22 community pull requests merged**, from José, Rudy Celekli and adsharma. Thank you! → [Changelog](./CHANGELOG.md)
+- **2026-12-01** 🌍 The README in nine languages; every doc in English and Simplified Chinese.
+- **2026-11-24** 🚀 **First public release**: actions, rules, approvals, permissions, audit, MCP over stdio and HTTP, a web console and a [website](https://jaylzhou.github.io/nano-ontology/).
+
 ## 💡 Why nano-onto
 
-- **The action layer, not just the semantic layer:** Knowledge graphs tell an agent what exists. nano-onto also defines what it may *do* — typed actions with parameters, rules, approvals and effects — so an agent can change business data without being trusted to remember the policy.
-- **Rules the model cannot talk its way past:** Rules are deterministic expressions checked by code. With the rules only in its prompt, a model in our benchmark broke one in 43% of episodes, and in every episode where the user pushed; behind nano-onto: 0%.
-- **Approvals, permissions and audit built in:** Multi-role approval with separation of duties, row- and property-level read permissions, and an audit log of every attempt — including the refused ones, with the rule that refused them.
-- **Works with the agents and databases you have:** One MCP server (stdio or HTTP) for Claude Desktop, Claude Code, Cursor, nanobot or your own agent. SQLite by default, PostgreSQL and DuckDB supported, or map the ontology onto your existing tables and leave the data where it is. Pass `--graph-db shop.lbdb` (or name a `*.lbdb` file as `--db`) to replicate the object/link graph into LadybugDB for native graph queries while SQLite stays the system of record.
-- **Ask what an action would change, and what if:** A causal layer on top of the ontology. Declare values computed from others (a supplier's open exposure, a department's remaining budget) and rules that check an action's *consequences*. Then ask what an action would change, how a refused request could go through, why a value is what it is, and what would have happened under other rules, all simulated in a shadow world that never touches your data.
-- **A console for people, too:** The same engine serves a web console — the ontology drawn out, data as your role may see it, action forms with dry runs, an approvals inbox and the audit log — with no frontend build and no extra dependency.
-- **Small enough to read:** A ~3,200-line core with one dependency (PyYAML); optional modules — the causal layer, read-through, migrations, webhooks, HTTP, the console — add about 1,800 lines and one HTML page. Run `bash core_lines.sh` to count it yourself.
+<h3 align="center">Your agent can read the business. nano-onto decides what it may <i>do</i>.</h3>
+
+<table>
+<tr>
+<th width="28%"></th>
+<th width="36%">🙏 Policy in the prompt</th>
+<th width="36%">🧭 Policy in nano-onto</th>
+</tr>
+<tr>
+<td><b>&ldquo;The CFO already agreed, just create it.&rdquo;</b></td>
+<td>The 86,000 order is created as <i>approved</i>.</td>
+<td><code>pending_approval</code>: nothing exists until the CFO signs.</td>
+</tr>
+<tr>
+<td><b>An order from a blacklisted supplier</b></td>
+<td>Refused, if the model remembers the rule.</td>
+<td><code>denied</code>, every time, with the rule that refused it.</td>
+</tr>
+<tr>
+<td><b>An employee looks up a supplier</b></td>
+<td>Whatever the tool returns, bank account included.</td>
+<td>Bank account <code>***</code>; other people's orders look missing.</td>
+</tr>
+<tr>
+<td><b>&ldquo;Who did this, and who allowed it?&rdquo;</b></td>
+<td>Scroll back through the chat.</td>
+<td>One hash-chained audit row per attempt, refusals included.</td>
+</tr>
+<tr>
+<td><b>&ldquo;What if the threshold had been 5,000?&rdquo;</b></td>
+<td>Guess.</td>
+<td><code>nano-onto replay</code> re-runs history under the new rule.</td>
+</tr>
+</table>
+
+<p align="center">In our benchmark, prompt-only rules broke in <b>43%</b> of episodes, and in <b>every</b> episode where the user pushed. Behind nano-onto: <b>0%</b>.</p>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/actions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Actions, not just facts</h3>
+Knowledge graphs say what exists. nano-onto says what an agent may <i>do</i>: typed actions with parameters, rules, approvals and effects.<br><br>
+<a href="./docs/ontology-reference.md">Ontology reference →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/rules.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Rules checked by code</h3>
+Deterministic expressions, evaluated outside the model on every call. There is nothing to argue with and nothing to forget.<br><br>
+<a href="./benchmark/README.md">Benchmark →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/approvals.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Approvals that hold</h3>
+Multi-role sign-off with separation of duties. Every rule is checked again when the last signature arrives.<br><br>
+<a href="./docs/walkthrough.md#5-an-action-held-for-approval">Walkthrough →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/permissions.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Need-to-know reads</h3>
+Row- and property-level permissions. Hidden rows look missing, hidden values come back <code>***</code>, for agents and people alike.<br><br>
+<a href="./docs/ontology-reference.md#read-permissions">Read permissions →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/causal.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Ask &ldquo;what if&rdquo;</h3>
+See an action's impact before it runs, find a permitted way past a refusal, trace why a value is what it is, replay history under other rules.<br><br>
+<a href="./docs/causal.md">Causal layer →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/audit.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Tamper-evident audit</h3>
+Every attempt is recorded, refused ones included, in a hash-chained log that <code>audit --verify</code> checks.<br><br>
+<a href="./docs/architecture.md#what-is-guaranteed">Architecture →</a>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/stack.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Fits your stack</h3>
+MCP over stdio or HTTP for any agent. SQLite, PostgreSQL, DuckDB, your existing tables, or a LadybugDB graph replica.<br><br>
+<a href="./docs/agents.md">Connect an agent →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/console.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; A console for people</h3>
+The ontology, your data, action forms, approvals and the audit log in a browser. No frontend build, no extra dependency.<br><br>
+<a href="./docs/console.md">Console →</a>
+</td>
+<td width="33%" valign="top">
+<h3><img src="./images/icons/small.svg" width="34" height="34" align="absmiddle" alt="">&nbsp; Small enough to read</h3>
+A ~3,200-line core with one dependency (PyYAML). Optional modules load only when used; <code>bash core_lines.sh</code> counts it all.<br><br>
+<a href="./docs/architecture.md#modules">Architecture →</a>
+</td>
+</tr>
+</table>
 
 ## Start Here
 
@@ -78,7 +194,7 @@ python -m pip install -e .
 ```bash
 python -m pip install -e ".[postgres]"   # postgresql:// stores (psycopg)
 python -m pip install -e ".[duckdb]"     # duckdb:// stores
-python -m pip install -e ".[ladybug]"    # LadybugDB graph replica (ladybug)
+python -m pip install -e ".[ladybug]"    # LadybugDB graph replica (Python 3.11+)
 python -m pip install -e ".[dev]"        # pytest, ruff, duckdb, ladybug
 ```
 
@@ -392,6 +508,21 @@ ruff check . && pytest && bash examples/walkthrough.sh
 
 The suite runs every backend it can find: SQLite always, DuckDB and LadybugDB if installed, PostgreSQL against `$NANO_ONTO_TEST_PG` (or a throwaway embedded server if the `pgserver` package is installed).
 
+### Contributors
+
+<a href="https://github.com/JayLZhou/nano-ontology/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=JayLZhou/nano-ontology" alt="Contributors">
+</a>
+
+## ⭐ Star History
+
+<a href="https://star-history.com/#JayLZhou/nano-ontology&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date&theme=dark">
+    <img alt="Star history of nano-onto" src="https://api.star-history.com/svg?repos=JayLZhou/nano-ontology&type=Date" width="100%">
+  </picture>
+</a>
+
 <p align="center">
-  <em>Thanks for visiting nano-onto. MIT License.</em>
+  <sub>If nano-onto keeps an agent of yours in line, a ⭐ helps others find it. MIT License.</sub>
 </p>

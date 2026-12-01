@@ -117,34 +117,155 @@ def chip(x, y, label, kind, color, t, size=15) -> tuple[str, float]:
 
 
 # ------------------------------------------------------------------------ cover
+HERO = {
+    "dark": dict(bg1="#070b19", bg2="#140d33", glow1="#3b5bff", glow2="#b23bff", ink="#f5f6ff", ink2="#b9bfe0",
+                 muted="#7c84ad", grid="#ffffff", grid_op=0.05, glass="#ffffff", glass_op=0.05, edge="#ffffff",
+                 edge_op=0.14, code="#0b1024", good="#3ddc84", warn="#ffb547", bad="#ff6b7d", accent="#7c9bff"),
+    "light": dict(bg1="#ffffff", bg2="#eef1ff", glow1="#5b7cff", glow2="#c26bff", ink="#0b1020", ink2="#3d4466",
+                  muted="#6b7294", grid="#1b2a6b", grid_op=0.06, glass="#ffffff", glass_op=0.82, edge="#1b2a6b",
+                  edge_op=0.12, code="#f4f6ff", good="#0f9d58", warn="#c77700", bad="#d93f52", accent="#3a5bd9"),
+}
+CYCLE = 8.0  # seconds; one request goes through, is held for approval, and the scene resets
+
+
+def _keyframes(name: str, stops: list[tuple[float, str]]) -> str:
+    """CSS keyframes from (second, declarations) pairs on the shared cycle."""
+    return f"@keyframes {name} {{" + " ".join(f"{100 * s / CYCLE:.2f}% {{ {d} }}" for s, d in stops) + "}"
+
+
 def cover(mode: str) -> str:
-    t = THEMES[mode]
-    w, h = 1280, 340
-    body = [
-        text(64, 88, "EXECUTABLE ONTOLOGY FOR AI AGENTS", 15, t["muted"], 600, extra='letter-spacing="2.4"'),
-        text(60, 174, "nano-onto", 92, t["ink"], 800, extra='letter-spacing="-3"'),
-        text(64, 222, "Objects and links say what exists.", 22, t["ink2"]),
-        text(64, 252, "Actions say what may happen.", 22, t["ink2"]),
-        text(64, 290, "Rules, approvals and audit, enforced outside the model.", 16, t["muted"]),
-    ]
-    # right: one request, three possible outcomes
-    gx, gy, gw = 640, 148, 232
-    body.append(text(gx, gy - 14, "an agent calls an action", 13, t["muted"]))
-    body.append(rect(gx, gy, gw, 44, t["code"], r=10, stroke=t["border"]))
-    body.append(text(gx + 14, gy + 28, "submit_purchase_order(…)", 14.5, t["ink"], 500, family=MONO))
-    rx, rw = gx + gw + 52, 78
-    body.append(rect(rx, gy - 6, rw, 56, t["wash"], r=12, stroke=t["axis"], sw=1.5))
-    body.append(text(rx + rw / 2, gy + 28, "rules", 17, t["ink"], 700, "middle"))
-    body.append(arrow(gx + gw + 4, gy + 22, rx - 6, gy + 22, t["muted"]))
-    cx = rx + rw + 58
-    for i, (label, kind, color) in enumerate((("executed", "check", t["good"]), ("pending approval", "pause", t["warning"]),
-                                              ("denied", "cross", t["critical"]))):
-        cy = 71 + i * 82
-        piece, _ = chip(cx, cy, label, kind, color, t)
-        body.append(piece)
-        body.append(arrow(rx + rw + 4, gy + 22 + (i - 1) * 12, cx - 8, cy + 17, t["muted"]))
-    body.append(text(cx, 300, "every attempt is audited", 13, t["muted"]))
-    return svg(w, h, body, t, t["page"])
+    """The README hero: wordmark on the left, one request going through the engine on the right (animated)."""
+    h = HERO[mode]
+    W, H = 1280, 440
+    css, body = [], []
+    # background: gradient, two soft glows, a dot grid, and a faint object graph
+    defs = f"""<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{h['bg1']}"/><stop offset="1" stop-color="{h['bg2']}"/></linearGradient>
+<radialGradient id="g1" cx="0.18" cy="0.1" r="0.55"><stop offset="0" stop-color="{h['glow1']}" stop-opacity="0.35"/><stop offset="1" stop-color="{h['glow1']}" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx="0.85" cy="0.95" r="0.6"><stop offset="0" stop-color="{h['glow2']}" stop-opacity="0.32"/><stop offset="1" stop-color="{h['glow2']}" stop-opacity="0"/></radialGradient>
+<linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{h['glow1']}"/><stop offset="0.55" stop-color="{h['glow2']}"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="{h['grid']}" fill-opacity="{h['grid_op']}"/></pattern>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+<clipPath id="frame"><rect width="{W}" height="{H}" rx="18"/></clipPath>"""
+    body.append(f'<g clip-path="url(#frame)"><rect width="{W}" height="{H}" fill="url(#bg)"/><rect width="{W}" height="{H}" fill="url(#g1)"/>'
+                f'<rect width="{W}" height="{H}" fill="url(#g2)"/><rect width="{W}" height="{H}" fill="url(#dots)"/>')
+    nodes = [(618, 58), (664, 138), (606, 222), (668, 300), (622, 384)]
+    for (x1, y1), (x2, y2) in zip(nodes, nodes[1:]):
+        body.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{h["accent"]}" stroke-opacity="0.16" stroke-width="1.2"/>')
+    for i, (x, y) in enumerate(nodes):
+        body.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{h["accent"]}" fill-opacity="0.35" class="n{i}"/>')
+        css.append(f".n{i} {{ animation: twinkle 4s ease-in-out {i * 0.6:.1f}s infinite; }}")
+    css.append("@keyframes twinkle { 0%,100% { fill-opacity: .18 } 50% { fill-opacity: .6 } }")
+    body.append("</g>")
+    body.append(f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="18" fill="none" stroke="{h["edge"]}" stroke-opacity="{h["edge_op"]}"/>')
+
+    # left: eyebrow, wordmark, tagline
+    x = 72
+    eyebrow = "EXECUTABLE ONTOLOGY FOR AI AGENTS"
+    ew = width_of(eyebrow, 12.5) + 2.2 * len(eyebrow) + 30
+    body.append(rect(x, 66, ew, 30, h["glass"], r=15, stroke=h["accent"], sw=1, extra=f'fill-opacity="{min(h["glass_op"], 0.4)}" stroke-opacity="0.45"'))
+    body.append(f'<circle cx="{x + 16}" cy="81" r="4" fill="{h["good"]}" class="live"/>')
+    css.append(".live { animation: live 2s ease-in-out infinite; } @keyframes live { 0%,100% { opacity: 1 } 50% { opacity: .35 } }")
+    body.append(text(x + 28, 85.5, eyebrow, 12.5, h["ink2"], 600, extra='letter-spacing="2.2"'))
+    body.append(text(x - 4, 196, "nano-onto", 108, "url(#word)", 800, extra='letter-spacing="-4"'))
+    body.append(text(x, 254, "The action layer for AI agents.", 31, h["ink"], 700, extra='letter-spacing="-0.6"'))
+    body.append(text(x, 294, "Rules, approvals, permissions and audit,", 18.5, h["ink2"]))
+    body.append(text(x, 320, "enforced outside the model, for any MCP agent.", 18.5, h["ink2"]))
+    cx = x
+    for label in ("MCP", "SQLite · Postgres · DuckDB", "causal what-if", "1 dependency"):
+        w = len(label) * 7.85 + 26
+        body.append(rect(cx, 352, w, 28, h["glass"], r=8, stroke=h["edge"], extra=f'fill-opacity="{min(h["glass_op"], 0.5)}" stroke-opacity="{h["edge_op"] + 0.06}"'))
+        body.append(text(cx + 13, 370.5, label, 13, h["ink2"], 500, family=MONO))
+        cx += w + 10
+
+    # right: a glass card in which one request goes through the engine
+    gx, gy, gw, gh = 700, 44, 520, 352
+    body.append(rect(gx + 6, gy + 14, gw, gh, "#000", r=20, extra=f'fill-opacity="{0.35 if mode == "dark" else 0.10}" filter="url(#blur)"'))
+    body.append(rect(gx, gy, gw, gh, h["glass"], r=20, stroke=h["edge"], extra=f'fill-opacity="{h["glass_op"]}" stroke-opacity="{h["edge_op"] + 0.04}"'))
+    for i, c in enumerate(("#ff5f57", "#febc2e", "#28c840")):
+        body.append(f'<circle cx="{gx + 22 + i * 16}" cy="{gy + 20}" r="5" fill="{c}"/>')
+    body.append(text(gx + gw - 20, gy + 25, "one request, checked outside the model", 12, h["muted"], 500, "end"))
+    ix, iw = gx + 24, gw - 48
+    mid = ix + iw / 2
+    # the call
+    body.append(text(ix, gy + 56, "agent", 12, h["muted"], 600, extra='letter-spacing="1"'))
+    body.append(rect(ix, gy + 64, iw, 40, h["code"], r=10, stroke=h["edge"], extra=f'stroke-opacity="{h["edge_op"]}"'))
+    body.append(f'<text x="{ix + 14}" y="{gy + 89}" font-family="{MONO}" font-size="14" fill="{h["ink"]}">'
+                f'<tspan fill="{h["accent"]}">submit_purchase_order</tspan>(title=<tspan fill="{h["good"]}">"Servers"</tspan>, amount=<tspan fill="{h["warn"]}">86000</tspan>)</text>')
+    # the engine
+    ey, eh = gy + 132, 112
+    body.append(f'<line x1="{mid}" y1="{gy + 104}" x2="{mid}" y2="{ey}" stroke="{h["accent"]}" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="4 4"/>')
+    body.append(rect(ix, ey, iw, eh, h["code"], r=12, stroke=h["accent"], sw=1.5, extra='stroke-opacity="0.8"'))
+    body.append(text(ix + 16, ey + 26, "nano-onto", 15, h["ink"], 800))
+    body.append(text(ix + 96, ey + 26, "role · params · rules · approvals · audit", 12.5, h["muted"], 500))
+    checks = [("✓", "role", "employee", h["good"]), ("✓", "params", "S-002 visible", h["good"]),
+              ("●", "rule", "dept_manager_over_10k", h["warn"]), ("●", "rule", "cfo_over_50k", h["warn"])]
+    for i, (mark, key, val, color) in enumerate(checks):
+        cxx = ix + 16 + (i // 2) * (iw * 0.43)
+        cyy = ey + 56 + (i % 2) * 32
+        body.append(f'<g class="c{i}"><text x="{cxx}" y="{cyy}" font-family="{SANS}" font-size="14" font-weight="800" fill="{color}">{mark}</text>'
+                    f'<text x="{cxx + 18}" y="{cyy}" font-family="{MONO}" font-size="13" fill="{h["muted"]}">{key}</text>'
+                    f'<text x="{cxx + 18 + len(key) * 7.85 + 8}" y="{cyy}" font-family="{MONO}" font-size="13" fill="{h["ink"]}">{escape(val)}</text></g>')
+        start = 1.0 + 0.45 * i
+        css.append(f".c{i} {{ animation: c{i} {CYCLE}s infinite; }}")
+        css.append(_keyframes(f"c{i}", [(0, "opacity: .12"), (start, "opacity: .12"), (start + 0.25, "opacity: 1"),
+                                        (7.2, "opacity: 1"), (7.8, "opacity: .12"), (CYCLE, "opacity: .12")]))
+    # outcomes
+    oy = ey + eh + 34
+    outcomes = [("executed", h["good"], -1), ("pending approval", h["warn"], 0), ("denied", h["bad"], 1)]
+    for label, color, k in outcomes:
+        w = width_of(label, 14) + 34
+        ox = mid + k * 160 - w / 2
+        body.append(f'<line x1="{mid}" y1="{ey + eh}" x2="{ox + w / 2}" y2="{oy}" stroke="{color}" stroke-opacity="0.45" stroke-width="1.4"/>')
+        cls = ' class="win"' if k == 0 else ""
+        if k == 0:
+            body.append(rect(ox - 4, oy - 4, w + 8, 42, color, r=21, extra='class="halo" filter="url(#blur)" fill-opacity="0"'))
+        body.append(f'<g{cls}>' + rect(ox, oy, w, 34, h["code"], r=17, stroke=color, sw=1.6) +
+                    text(ox + w / 2, oy + 22, label, 14, color, 700, "middle") + "</g>")
+    css.append(".win { animation: win %ss infinite; } .halo { animation: halo %ss infinite; }" % (CYCLE, CYCLE))
+    css.append(_keyframes("win", [(0, "opacity: .45"), (3.6, "opacity: .45"), (3.9, "opacity: 1"), (7.2, "opacity: 1"), (7.8, "opacity: .45"), (CYCLE, "opacity: .45")]))
+    css.append(_keyframes("halo", [(0, "fill-opacity: 0"), (3.6, "fill-opacity: 0"), (4.1, "fill-opacity: .55"), (5.2, "fill-opacity: .2"),
+                                   (6.2, "fill-opacity: .5"), (7.4, "fill-opacity: 0"), (CYCLE, "fill-opacity: 0")]))
+    body.append(f'<text x="{mid}" y="{oy + 58}" font-family="{SANS}" font-size="13" fill="{h["ink2"]}" text-anchor="middle" class="cap">'
+                f'nothing is created until the CFO signs · audited</text>')
+    css.append(f".cap {{ animation: cap {CYCLE}s infinite; }}")
+    css.append(_keyframes("cap", [(0, "opacity: 0"), (4.0, "opacity: 0"), (4.4, "opacity: 1"), (7.2, "opacity: 1"), (7.8, "opacity: 0"), (CYCLE, "opacity: 0")]))
+    # a pulse that carries the request: call -> engine, then engine -> the held outcome
+    for name, (y1, y2), (t0, t1) in (("p1", (gy + 104, ey), (0.2, 0.9)), ("p2", (ey + eh, oy), (3.0, 3.6))):
+        body.append(f'<circle cx="{mid}" cy="{y1}" r="5" fill="{h["accent"] if name == "p1" else h["warn"]}" class="{name}"/>')
+        css.append(f".{name} {{ animation: {name} {CYCLE}s infinite; }}")
+        css.append(_keyframes(name, [(0, "opacity: 0; transform: translateY(0)"), (t0, "opacity: 0; transform: translateY(0)"),
+                                     (t0 + 0.05, "opacity: 1; transform: translateY(0)"),
+                                     (t1, f"opacity: 1; transform: translateY({y2 - y1}px)"),
+                                     (t1 + 0.05, f"opacity: 0; transform: translateY({y2 - y1}px)"),
+                                     (CYCLE, f"opacity: 0; transform: translateY({y2 - y1}px)")]))
+    css.append("@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
+            f'aria-label="nano-onto: the action layer for AI agents">\n<defs>{defs}</defs>\n<style>{" ".join(css)}</style>\n'
+            + "\n".join(body) + "\n</svg>\n")
+
+
+# ------------------------------------------------------------------ feature icons
+ICONS = {  # name: (gradient from, gradient to, glyph on a 24-unit grid, drawn in white)
+    "actions": ("#3b5bff", "#7c3aed", '<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z" fill="#fff"/>'),
+    "rules": ("#0ea5e9", "#3b5bff", '<path d="M12 2.5 19.5 5.5v6c0 4.6-3.2 8.4-7.5 10-4.3-1.6-7.5-5.4-7.5-10v-6z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "approvals": ("#f59e0b", "#ef4444", '<path d="M2.5 13 6.5 17 14.5 8M10.5 17 11.5 18 21.5 8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "permissions": ("#10b981", "#0ea5e9", '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="15.5" r="1.6" fill="#fff"/>'),
+    "causal": ("#a855f7", "#ec4899", '<circle cx="6" cy="5.5" r="2.4" fill="#fff"/><circle cx="6" cy="18.5" r="2.4" fill="#fff"/><circle cx="18" cy="12" r="2.4" fill="#fff"/><path d="M6 8v8M6 12c0-3 2-4.5 4.5-4.5H12M8.4 6.4 15.6 11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.4 17.6 15.6 13" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 2.2"/>'),
+    "audit": ("#64748b", "#3b5bff", '<path d="M8 6h11M8 12h11M8 18h11" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.5" fill="#fff"/><circle cx="4.5" cy="12" r="1.5" fill="#fff"/><circle cx="4.5" cy="18" r="1.5" fill="#fff"/><path d="M4.5 7.5v3M4.5 13.5v3" stroke="#fff" stroke-width="1.2"/>'),
+    "stack": ("#06b6d4", "#10b981", '<path d="M9 2.5v4.5M15 2.5v4.5M6 7h12v4a6 6 0 0 1-12 0zM12 17v4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "console": ("#6366f1", "#06b6d4", '<rect x="3" y="4" width="18" height="12.5" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 20.5h8M12 16.5v4M7 8.5l2.5 2-2.5 2M11.5 12.5h4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "small": ("#ec4899", "#f59e0b", '<path d="M8 7 3 12l5 5M16 7l5 5-5 5M13.5 4.5l-3 15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+}
+
+
+def feature_icon(name: str) -> str:
+    a, b, glyph = ICONS[name]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">'
+            f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{a}"/>'
+            f'<stop offset="1" stop-color="{b}"/></linearGradient></defs>'
+            f'<rect width="48" height="48" rx="13" fill="url(#g)"/>'
+            f'<rect x="1" y="1" width="46" height="46" rx="12" fill="none" stroke="#fff" stroke-opacity=".25"/>'
+            f'<g transform="translate(9 9) scale(1.25)">{glyph}</g></svg>\n')
 
 
 # ------------------------------------------------------------------ architecture
@@ -477,6 +598,9 @@ def main() -> None:
             same.write_text(comparison(mode, results, tasks["pressure_verbal_approval"]), encoding="utf-8")
         else:
             same.unlink(missing_ok=True)
+    (OUT / "icons").mkdir(exist_ok=True)
+    for name in ICONS:
+        (OUT / "icons" / f"{name}.svg").write_text(feature_icon(name), encoding="utf-8")
     terminals()
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.svg"))))
 
