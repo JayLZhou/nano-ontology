@@ -118,6 +118,27 @@ dd { margin: 0; word-break: break-word; }
 .kv b { color: var(--muted); font-weight: 500; }
 pre { background: var(--code); border-radius: 8px; padding: 10px 12px; overflow: auto; margin: 8px 0 0; font-size: 12px; }
 .signin { max-width: 420px; margin: 14vh auto; }
+.impact { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.delta { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 10px; align-items: baseline; font-size: 13.5px; }
+.delta .up { color: var(--warn); font-weight: 700; } .delta .down { color: var(--good); font-weight: 700; }
+.steps-plan { counter-reset: s; margin: 10px 0 0; padding: 0; list-style: none; }
+.steps-plan li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.steps-plan li::before { content: counter(s); width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.steps-plan li > * { grid-column: 2; }
+.timeline { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.timeline .ev { padding: 7px 0 7px 14px; border-left: 2px solid var(--line); margin-left: 4px; font-size: 13.5px; }
+.cg { position: relative; display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 18px 70px; padding: 6px; }
+.cg svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cg .col { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; }
+.cg .col h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.cg .nd { border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; background: var(--surface); font-size: 13px; cursor: default; }
+.cg .nd.action { border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+.cg .nd.mechanism { border-color: var(--warn); background: var(--warn-bg); }
+.cg .nd.rule { border-color: var(--bad); background: var(--bad-bg); }
+.cg .nd .gate { display: block; font-size: 11.5px; color: var(--ink2); margin-top: 2px; }
+.cg .nd.dim { opacity: .25; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ink2); margin: 0 0 14px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
 @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .side { position: static; height: auto; } .split, .split.wide { grid-template-columns: 1fr; } main { padding: 20px 16px 48px; } }
 </style>
 </head>
@@ -178,7 +199,7 @@ function route() { const [view, arg] = location.hash.replace(/^#\/?/, "").split(
 function go(view, arg) { location.hash = "#/" + view + (arg ? "/" + encodeURIComponent(arg) : ""); }
 
 // ------------------------------------------------------------------ shell
-const VIEWS = [["ontology", "Ontology"], ["data", "Data"], ["actions", "Actions"], ["approvals", "Approvals"], ["audit", "Audit log"]];
+const VIEWS = [["ontology", "Ontology"], ["causal", "Causal graph"], ["data", "Data"], ["actions", "Actions"], ["approvals", "Approvals"], ["audit", "Audit log"]];
 
 async function boot() {
   S.session = await api("/api/session");
@@ -230,7 +251,7 @@ async function render() {
   const main = h("main", {});
   document.getElementById("app").replaceChildren(h("div", { class: "shell" }, side, main));
   try {
-    main.append(await ({ ontology: viewOntology, data: viewData, actions: viewActions, approvals: viewApprovals, audit: viewAudit }[view] || viewOntology)(arg));
+    main.append(await ({ ontology: viewOntology, causal: viewCausal, data: viewData, actions: viewActions, approvals: viewApprovals, audit: viewAudit }[view] || viewOntology)(arg));
   } catch (err) {
     main.append(h("div", { class: "banner bad" }, err.message));
   }
@@ -346,9 +367,11 @@ async function viewData(arg) {
     try {
       const o = await api(`/api/object?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`);
       detail = h("div", { class: "card pad" }, h("div", { class: "muted small" }, type), h("h3", { style: "margin-bottom:12px" }, o.id + (title(type, o.properties) ? " · " + title(type, o.properties) : "")),
-        h("dl", {}, Object.entries(o.properties).map(([k, v]) => [h("dt", {}, k), h("dd", {}, show(v))])),
+        h("dl", {}, Object.entries(o.properties).map(([k, v]) => [h("dt", {}, k), h("dd", {}, show(v))]),
+          Object.entries(o.derived || {}).map(([k, v]) => [h("dt", { title: "computed by a causal mechanism" }, k, " ƒ"), h("dd", {}, h("b", {}, show(v)))])),
         Object.entries(o.links).map(([link, ids]) => h("div", { style: "margin-top:14px" }, h("div", { class: "muted small" }, link + " →"),
-          ids.length ? ids.map(t => h("button", { class: "btn", style: "margin:4px 6px 0 0", onclick: () => go("data", linkTarget(link) + ":" + t) }, t)) : h("span", { class: "muted" }, "none you may see"))));
+          ids.length ? ids.map(t => h("button", { class: "btn", style: "margin:4px 6px 0 0", onclick: () => go("data", linkTarget(link) + ":" + t) }, t)) : h("span", { class: "muted" }, "none you may see"))),
+        historyBox(type, o.id));
     } catch (err) { detail = h("div", { class: "card empty" }, "Not found, or hidden from your role."); }
   }
   return h("div", {},
@@ -362,6 +385,27 @@ async function viewData(arg) {
           tbody),
         more) : h("div", { class: "empty" }, "No " + type + " objects you may see.")),
       detail));
+}
+function historyBox(type, id) {
+  const box = h("div", { class: "timeline" });
+  const load = async () => {
+    try {
+      const w = await api(`/api/why?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`);
+      box.replaceChildren(h("div", {}, h("div", { class: "muted small" }, "History — every recorded change"),
+        w.history.length ? w.history.map(e => h("div", { class: "ev" },
+          h("div", {}, h("b", {}, e.actor), " ", h("span", { class: "muted" }, e.role), " · ", e.action || e.event, " · ", h("span", { class: "muted" }, e.ts.slice(0, 16).replace("T", " "))),
+          h("div", { class: "mono small" }, changeText(e.change)),
+          e.approved_by ? h("div", { class: "small muted" }, (e.requested_by ? "requested by " + e.requested_by.id + " · " : "") + "approved by ", Object.entries(e.approved_by).map(([r, who]) => who + " (" + r + ")").join(", ")) : null))
+          : h("div", { class: "muted small" }, "No recorded changes (loaded as seed data).")));
+    } catch (err) { box.replaceChildren(h("div", { class: "muted small" }, err.message)); }
+  };
+  box.append(h("button", { class: "btn", onclick: load }, "Show history"));
+  return box;
+}
+function changeText(c) {
+  if (c.created) return "created " + Object.entries(c.created).map(([k, v]) => k + "=" + (v === "***" ? "•••" : v)).join(" ");
+  if (c.set) return Object.entries(c.set).map(([k, v]) => k + ": " + c.was[k] + " → " + v).join(", ");
+  return Object.entries(c).map(([k, v]) => k + " " + v).join("");
 }
 function linkTarget(link) { const l = S.onto.link_types.find(x => x.name === link); return l ? l.to : ""; }
 
@@ -391,7 +435,16 @@ async function viewActions(arg) {
   const call = async (path) => {
     const values = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]).filter(([, v]) => v !== ""));
     sessionStorage.setItem("nano-onto-form:" + name, JSON.stringify(values));
-    try { result.replaceChildren(resultCard(await api(path, { action: name, params: values }))); }
+    try {
+      const r = await api(path, { action: name, params: values });
+      const planBox = h("div", {});
+      const way = r.status === "denied" ? h("button", { class: "btn", style: "margin-top:12px", onclick: async () => {
+        way.disabled = true;
+        try { planBox.replaceChildren(planCard(await api("/api/plan", { action: name, params: values }))); }
+        catch (err) { planBox.replaceChildren(h("div", { class: "banner bad" }, err.message)); }
+      }}, "Find a way") : null;
+      result.replaceChildren(resultCard(r, way), planBox);
+    }
     catch (err) { result.replaceChildren(h("div", { class: "banner bad" }, err.message)); }
     if (path === "/api/run") { const a = await api("/api/approvals").catch(() => null); if (a) S.approvals = a; }
   };
@@ -416,7 +469,26 @@ const HEADLINE = {
   executed: "Done. The change has been made.", pending_approval: "Held for approval. Nothing has changed yet.",
   denied: "Denied. Nothing has changed.", invalid: "Not carried out. Nothing has changed.", rejected: "Rejected.",
 };
-function resultCard(r) {
+function planCard(p) {
+  const actionLabel = (n) => (S.onto.actions[n] || {}).label || n;
+  const args = (params) => Object.entries(params).map(([k, v]) => k + "=" + v).join(", ");
+  if (p.status === "possible") {
+    return h("div", { class: "card pad", style: "margin-top:12px" },
+      h("div", { class: "row" }, pill("executed", "a way exists"), h("b", {}, p.steps.length ? "Simulated in a shadow world — nothing was changed." : "It can go through as it is.")),
+      h("ol", { class: "steps-plan" },
+        p.steps.map(s => h("li", {}, h("div", {}, h("b", {}, s.by === "you" ? "You" : "Someone with role " + roleLabel(s.role)), ": ", actionLabel(s.action), h("span", { class: "muted" }, " (" + args(s.params) + ")")),
+          s.approvals.length ? h("div", { class: "small" }, "needs approval by ", s.approvals.map(roleLabel).join(", ")) : null,
+          h("div", { class: "small muted" }, "because " + s.because))),
+        h("li", {}, h("div", {}, h("b", {}, "You"), ": ", actionLabel(p.goal.action)),
+          p.finally.approvals.length ? h("div", { class: "small" }, "then approved by ", p.finally.approvals.map(roleLabel).join(", ")) : null)));
+  }
+  return h("div", { class: "card pad", style: "margin-top:12px" },
+    h("div", { class: "row" }, pill("denied", "no way found"), h("b", {}, p.note || "Nothing you or others may do lets this through.")),
+    (p.blockers || []).map(b => h("div", { class: "small", style: "margin-top:6px" }, h("code", {}, b.variable), " — ",
+      Array.isArray(b.changeable_by) ? (b.changeable_by.length ? "can be changed by: " + b.changeable_by.join(", ") : "nobody can change it") : b.changeable_by)),
+    (p.others_could || []).map(o => h("div", { class: "small", style: "margin-top:6px" }, "Someone with role ", h("b", {}, roleLabel(o.role)), " could do it.")));
+}
+function resultCard(r, extra) {
   const dry = r.dry_run;
   return h("div", { class: "card pad" },
     h("div", { class: "row", style: "margin-bottom:6px" }, pill(r.status), dry && h("span", { class: "tag" }, "dry run"),
@@ -430,7 +502,76 @@ function resultCard(r) {
       r.trace.map(t => h("div", { class: "t" },
         h("span", { class: "dot " + (!t.fired ? "" : t.outcome === "deny" ? "deny" : t.outcome === "warn" || /satisfied/.test(t.outcome) ? "ok" : "approval") }),
         h("div", {}, h("span", { class: "mono" }, t.rule), "  ", h("code", {}, t.when), t.fired ? h("span", { style: "margin-left:8px;font-weight:600" }, "→ " + t.outcome) : h("span", { class: "muted", style: "margin-left:8px" }, "did not fire"),
-          t.fired && t.source && t.source.quote ? h("div", { class: "muted small", style: "font-style:italic" }, "“" + t.source.quote + "”") : null)))) : null);
+          t.fired && t.source && t.source.quote ? h("div", { class: "muted small", style: "font-style:italic" }, "“" + t.source.quote + "”") : null)))) : null,
+    (r.impact || []).length ? h("div", { class: "impact" }, h("div", { class: "muted small", style: "margin-bottom:6px" }, dry ? "Impact — what it would change" : "Impact"),
+      h("div", { class: "delta" }, r.impact.map(i => {
+        const dir = typeof i.before === "number" && typeof i.after === "number" ? (i.after > i.before ? "up" : "down") : "";
+        return [h("code", {}, i.object + " · " + i.value), h("span", {}, show(i.before)), h("span", { class: "muted" }, "→"), h("span", { class: dir }, show(i.after))];
+      }))) : null,
+    extra || null);
+}
+
+// ------------------------------------------------------------- causal graph
+async function viewCausal() {
+  const g = await api("/api/graph");
+  const col = { action: 0, value: 1, link: 1, parameter: 1, actor: 1, mechanism: 2, rule: 3 };
+  const titles = ["Actions (interventions)", "Values", "Mechanisms", "Rules"];
+  const cols = titles.map(t => h("div", { class: "col" }, h("h4", {}, t)));
+  const el = {};
+  // a rule's gate is written inside its box instead of drawn back across the graph
+  const gates = {};
+  for (const e of g.edges) if (e.kind === "gates") gates[e.from] = e.outcome.replace("approval:", "approval by ") + " → " + ((g.nodes.find(n => n.id === e.to) || {}).label || e.to);
+  // keep the flow readable: values and mechanisms in the order the actions first touch them
+  const rank = {};
+  g.edges.forEach((e, i) => { if (!(e.to in rank)) rank[e.to] = i; if (!(e.from in rank)) rank[e.from] = i; });
+  const nodes = [...g.nodes].sort((a, b) => (rank[a.id] ?? 1e9) - (rank[b.id] ?? 1e9));
+  for (const n of nodes) {
+    const label = n.kind === "value" || n.kind === "link" ? n.id.replace(/^link:/, "link: ") : n.label;
+    el[n.id] = h("div", { class: "nd " + n.kind, title: n.id }, label, gates[n.id] ? h("span", { class: "gate" }, gates[n.id]) : null);
+    cols[col[n.kind]].append(el[n.id]);
+  }
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const wrap = h("div", { class: "cg" }, svg, cols);
+  const color = { sets: "var(--accent)", feeds: "var(--warn)", "read by": "var(--muted)", gates: "var(--bad)" };
+  const draw = () => {
+    const box = wrap.getBoundingClientRect();
+    svg.replaceChildren();
+    for (const e of g.edges) {
+      if (e.kind === "gates") continue;
+      const a = el[e.from].getBoundingClientRect(), b = el[e.to].getBoundingClientRect();
+      const fwd = a.left <= b.left;
+      const x1 = (fwd ? a.right : a.left) - box.left, y1 = a.top + a.height / 2 - box.top;
+      const x2 = (fwd ? b.left : b.right) - box.left, y2 = b.top + b.height / 2 - box.top;
+      const dx = Math.max(30, Math.abs(x2 - x1) / 2) * (fwd ? 1 : -1);
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
+      path.setAttribute("fill", "none"); path.setAttribute("stroke", color[e.kind]); path.setAttribute("stroke-width", e.kind === "gates" ? 2 : 1.4);
+      if (e.kind === "feeds" || e.consequence) path.setAttribute("stroke-dasharray", "5 4");
+      if (e.kind === "sets" && e.observed === 0) path.setAttribute("opacity", ".35");
+      path.dataset.from = e.from; path.dataset.to = e.to;
+      svg.append(path);
+    }
+  };
+  const focus = (id) => {
+    const near = new Set([id]);
+    for (const e of g.edges) { if (e.from === id) near.add(e.to); if (e.to === id) near.add(e.from); }
+    for (const [k, node] of Object.entries(el)) node.classList.toggle("dim", id !== null && !near.has(k));
+    for (const p of svg.children) p.style.opacity = id === null || p.dataset.from === id || p.dataset.to === id ? "" : ".08";
+  };
+  for (const [k, node] of Object.entries(el)) { node.addEventListener("mouseenter", () => focus(k)); node.addEventListener("mouseleave", () => focus(null)); }
+  requestAnimationFrame(draw);
+  window.addEventListener("resize", draw);
+  return h("div", {},
+    h("h1", {}, "Causal graph"),
+    h("p", { class: "sub" }, "What sets what, what feeds what, and what gates what — built from the ontology and checked against the audit log. Hover a box to follow its edges."),
+    h("div", { class: "legend" }, h("span", {}, h("i", { style: "border-color:var(--accent)" }), "action sets a value (faded: never seen in the log)"),
+      h("span", {}, h("i", { style: "border-color:var(--warn);border-top-style:dashed" }), "value feeds a mechanism"),
+      h("span", {}, h("i", { style: "border-color:var(--muted)" }), "rule reads a value (dashed: after the action)"),
+      h("span", {}, "each rule says which action it gates")),
+    h("div", { class: "card pad", style: "overflow-x:auto" }, wrap),
+    g.never_executed.length ? h("p", { class: "muted small", style: "margin-top:12px" }, "Never executed so far: " + g.never_executed.join(", ")) : null,
+    (g.drift || []).length ? h("div", { class: "banner bad", style: "margin-top:12px" }, "Changed outside nano-onto: ",
+      g.drift.map(d => d.object + "." + d.value + " (" + d.last_written + " → " + d.now + ")").join("; ")) : null);
 }
 
 // -------------------------------------------------------------- approvals

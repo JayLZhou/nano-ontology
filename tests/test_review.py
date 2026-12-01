@@ -268,6 +268,7 @@ def test_migration_closes_requests_that_can_no_longer_be_decided(engine):
     data = raw_schema()
     data["version"] = "0.2.0"
     del data["roles"]["dept_manager"]
+    data["causal"]["Supplier"]["open_exposure"]["readable_by"] = ["cfo"]
     for action in data["action_types"].values():
         action["allowed_roles"] = [r for r in action["allowed_roles"] if r != "dept_manager"]
     data["action_types"]["submit_purchase_order"]["rules"].pop(2)

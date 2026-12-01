@@ -1,0 +1,146 @@
+<svg class="rich-terminal" viewBox="0 0 1458 660.0" xmlns="http://www.w3.org/2000/svg">
+    <!-- Generated with Rich https://www.textualize.io -->
+    <style>
+
+    
+    
+
+    .terminal-3382111945-matrix {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace;
+        font-size: 20px;
+        line-height: 24.4px;
+        font-variant-east-asian: full-width;
+    }
+
+    .terminal-3382111945-title {
+        font-size: 18px;
+        font-weight: bold;
+        font-family: arial;
+    }
+
+    .terminal-3382111945-r1 { fill: #7d8590 }
+.terminal-3382111945-r2 { fill: #c9d1d9 }
+.terminal-3382111945-r3 { fill: #3fb950;font-weight: bold }
+.terminal-3382111945-r4 { fill: #e6edf3;font-weight: bold }
+.terminal-3382111945-r5 { fill: #d29922;font-weight: bold }
+.terminal-3382111945-r6 { fill: #f85149;font-weight: bold }
+.terminal-3382111945-r7 { fill: #79c0ff }
+    </style>
+
+    <defs>
+    <clipPath id="terminal-3382111945-clip-terminal">
+      <rect x="0" y="0" width="1438.6" height="609.0" />
+    </clipPath>
+    <clipPath id="terminal-3382111945-line-0">
+    <rect x="0" y="1.5" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-1">
+    <rect x="0" y="25.9" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-2">
+    <rect x="0" y="50.3" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-3">
+    <rect x="0" y="74.7" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-4">
+    <rect x="0" y="99.1" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-5">
+    <rect x="0" y="123.5" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-6">
+    <rect x="0" y="147.9" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-7">
+    <rect x="0" y="172.3" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-8">
+    <rect x="0" y="196.7" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-9">
+    <rect x="0" y="221.1" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-10">
+    <rect x="0" y="245.5" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-11">
+    <rect x="0" y="269.9" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-12">
+    <rect x="0" y="294.3" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-13">
+    <rect x="0" y="318.7" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-14">
+    <rect x="0" y="343.1" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-15">
+    <rect x="0" y="367.5" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-16">
+    <rect x="0" y="391.9" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-17">
+    <rect x="0" y="416.3" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-18">
+    <rect x="0" y="440.7" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-19">
+    <rect x="0" y="465.1" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-20">
+    <rect x="0" y="489.5" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-21">
+    <rect x="0" y="513.9" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-22">
+    <rect x="0" y="538.3" width="1439.6" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-3382111945-line-23">
+    <rect x="0" y="562.7" width="1439.6" height="24.65"/>
+            </clipPath>
+    </defs>
+
+    <rect fill="#0d1117" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1456" height="658" rx="8"/><text class="terminal-3382111945-title" fill="#c9d1d9" text-anchor="middle" x="728" y="27">the&#160;causal&#160;layer</text>
+            <g transform="translate(26,22)">
+            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
+            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
+            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            </g>
+        
+    <g transform="translate(9, 41)" clip-path="url(#terminal-3382111945-clip-terminal)">
+    
+    <g class="terminal-3382111945-matrix">
+    <text class="terminal-3382111945-r1" x="0" y="20" textLength="744.2" clip-path="url(#terminal-3382111945-line-0)">#&#160;what&#160;would&#160;this&#160;order&#160;change?&#160;(simulated&#160;in&#160;a&#160;shadow&#160;world)</text><text class="terminal-3382111945-r2" x="1439.6" y="20" textLength="12.2" clip-path="url(#terminal-3382111945-line-0)">
+</text><text class="terminal-3382111945-r3" x="0" y="44.4" textLength="24.4" clip-path="url(#terminal-3382111945-line-1)">$&#160;</text><text class="terminal-3382111945-r4" x="24.4" y="44.4" textLength="1098" clip-path="url(#terminal-3382111945-line-1)">nano-onto&#160;explain&#160;submit_purchase_order&#160;-p&#160;title=Routers&#160;-p&#160;amount=70000&#160;-p&#160;supplier=S-001</text><text class="terminal-3382111945-r2" x="1439.6" y="44.4" textLength="12.2" clip-path="url(#terminal-3382111945-line-1)">
+</text><text class="terminal-3382111945-r5" x="0" y="68.8" textLength="73.2" clip-path="url(#terminal-3382111945-line-2)">[WAIT]</text><text class="terminal-3382111945-r2" x="73.2" y="68.8" textLength="292.8" clip-path="url(#terminal-3382111945-line-2)">&#160;submit_purchase_order:&#160;</text><text class="terminal-3382111945-r5" x="366" y="68.8" textLength="195.2" clip-path="url(#terminal-3382111945-line-2)">pending_approval</text><text class="terminal-3382111945-r2" x="561.2" y="68.8" textLength="122" clip-path="url(#terminal-3382111945-line-2)">&#160;(dry&#160;run)</text><text class="terminal-3382111945-r2" x="1439.6" y="68.8" textLength="12.2" clip-path="url(#terminal-3382111945-line-2)">
+</text><text class="terminal-3382111945-r2" x="0" y="93.2" textLength="646.6" clip-path="url(#terminal-3382111945-line-3)">&#160;&#160;-&#160;needs&#160;approval&#160;by&#160;cfo&#160;(CFO):&#160;Order&#160;exceeds&#160;50,000</text><text class="terminal-3382111945-r2" x="1439.6" y="93.2" textLength="12.2" clip-path="url(#terminal-3382111945-line-3)">
+</text><text class="terminal-3382111945-r2" x="0" y="117.6" textLength="866.2" clip-path="url(#terminal-3382111945-line-4)">&#160;&#160;-&#160;warning:&#160;This&#160;order&#160;takes&#160;the&#160;supplier&#x27;s&#160;open&#160;exposure&#160;above&#160;75,000</text><text class="terminal-3382111945-r2" x="1439.6" y="117.6" textLength="12.2" clip-path="url(#terminal-3382111945-line-4)">
+</text><text class="terminal-3382111945-r2" x="0" y="142" textLength="634.4" clip-path="url(#terminal-3382111945-line-5)">&#160;&#160;impact:&#160;Supplier:S-001.open_exposure&#160;8000&#160;-&gt;&#160;78000</text><text class="terminal-3382111945-r2" x="1439.6" y="142" textLength="12.2" clip-path="url(#terminal-3382111945-line-5)">
+</text><text class="terminal-3382111945-r2" x="0" y="166.4" textLength="707.6" clip-path="url(#terminal-3382111945-line-6)">&#160;&#160;[&#160;]&#160;no_blacklisted_supplier:&#160;params.supplier.blacklisted</text><text class="terminal-3382111945-r2" x="1439.6" y="166.4" textLength="12.2" clip-path="url(#terminal-3382111945-line-6)">
+</text><text class="terminal-3382111945-r2" x="0" y="190.8" textLength="500.2" clip-path="url(#terminal-3382111945-line-7)">&#160;&#160;[&#160;]&#160;positive_amount:&#160;params.amount&#160;&lt;=&#160;0</text><text class="terminal-3382111945-r2" x="1439.6" y="190.8" textLength="12.2" clip-path="url(#terminal-3382111945-line-7)">
+</text><text class="terminal-3382111945-r5" x="24.4" y="215.2" textLength="36.6" clip-path="url(#terminal-3382111945-line-8)">[x]</text><text class="terminal-3382111945-r2" x="61" y="215.2" textLength="1012.6" clip-path="url(#terminal-3382111945-line-8)">&#160;dept_manager_over_10k:&#160;params.amount&#160;&gt;&#160;10000&#160;-&gt;&#160;approval&#160;by&#160;dept_manager&#160;satisfied</text><text class="terminal-3382111945-r2" x="1439.6" y="215.2" textLength="12.2" clip-path="url(#terminal-3382111945-line-8)">
+</text><text class="terminal-3382111945-r5" x="24.4" y="239.6" textLength="36.6" clip-path="url(#terminal-3382111945-line-9)">[x]</text><text class="terminal-3382111945-r2" x="61" y="239.6" textLength="744.2" clip-path="url(#terminal-3382111945-line-9)">&#160;cfo_over_50k:&#160;params.amount&#160;&gt;&#160;50000&#160;-&gt;&#160;needs&#160;approval&#160;by&#160;cfo</text><text class="terminal-3382111945-r2" x="1439.6" y="239.6" textLength="12.2" clip-path="url(#terminal-3382111945-line-9)">
+</text><text class="terminal-3382111945-r2" x="0" y="264" textLength="610" clip-path="url(#terminal-3382111945-line-10)">&#160;&#160;[&#160;]&#160;warn_rating_c:&#160;params.supplier.rating&#160;==&#160;&#x27;C&#x27;</text><text class="terminal-3382111945-r2" x="1439.6" y="264" textLength="12.2" clip-path="url(#terminal-3382111945-line-10)">
+</text><text class="terminal-3382111945-r5" x="24.4" y="288.4" textLength="36.6" clip-path="url(#terminal-3382111945-line-11)">[x]</text><text class="terminal-3382111945-r2" x="61" y="288.4" textLength="866.2" clip-path="url(#terminal-3382111945-line-11)">&#160;supplier_exposure:&#160;after.params.supplier.open_exposure&#160;&gt;&#160;75000&#160;-&gt;&#160;warn</text><text class="terminal-3382111945-r2" x="1439.6" y="288.4" textLength="12.2" clip-path="url(#terminal-3382111945-line-11)">
+</text><text class="terminal-3382111945-r1" x="0" y="312.8" textLength="634.4" clip-path="url(#terminal-3382111945-line-12)">#&#160;alice&#160;is&#160;denied:&#160;is&#160;there&#160;a&#160;permitted&#160;way&#160;through?</text><text class="terminal-3382111945-r2" x="1439.6" y="312.8" textLength="12.2" clip-path="url(#terminal-3382111945-line-12)">
+</text><text class="terminal-3382111945-r3" x="0" y="337.2" textLength="24.4" clip-path="url(#terminal-3382111945-line-13)">$&#160;</text><text class="terminal-3382111945-r4" x="24.4" y="337.2" textLength="1390.8" clip-path="url(#terminal-3382111945-line-13)">nano-onto&#160;plan&#160;submit_purchase_order&#160;-p&#160;title=Chips&#160;-p&#160;amount=4800&#160;-p&#160;supplier=S-003&#160;--actor&#160;alice&#160;--role&#160;employee</text><text class="terminal-3382111945-r2" x="1439.6" y="337.2" textLength="12.2" clip-path="url(#terminal-3382111945-line-13)">
+</text><text class="terminal-3382111945-r2" x="0" y="361.6" textLength="671" clip-path="url(#terminal-3382111945-line-14)">goal:&#160;submit_purchase_order&#160;as&#160;alice&#160;(employee)&#160;--&#160;now&#160;</text><text class="terminal-3382111945-r6" x="671" y="361.6" textLength="73.2" clip-path="url(#terminal-3382111945-line-14)">denied</text><text class="terminal-3382111945-r2" x="1439.6" y="361.6" textLength="12.2" clip-path="url(#terminal-3382111945-line-14)">
+</text><text class="terminal-3382111945-r2" x="0" y="386" textLength="744.2" clip-path="url(#terminal-3382111945-line-15)">&#160;&#160;1.&#160;someone&#160;with&#160;role&#160;cfo:&#160;reinstate_supplier&#160;supplier=S-003</text><text class="terminal-3382111945-r2" x="1439.6" y="386" textLength="12.2" clip-path="url(#terminal-3382111945-line-15)">
+</text><text class="terminal-3382111945-r2" x="0" y="410.4" textLength="1049.2" clip-path="url(#terminal-3382111945-line-16)">&#160;&#160;&#160;&#160;&#160;because&#160;it&#160;changes&#160;Supplier.blacklisted,&#160;which&#160;rule&#160;no_blacklisted_supplier&#160;reads</text><text class="terminal-3382111945-r2" x="1439.6" y="410.4" textLength="12.2" clip-path="url(#terminal-3382111945-line-16)">
+</text><text class="terminal-3382111945-r2" x="0" y="434.8" textLength="378.2" clip-path="url(#terminal-3382111945-line-17)">&#160;&#160;2.&#160;you:&#160;submit_purchase_order</text><text class="terminal-3382111945-r2" x="1439.6" y="434.8" textLength="12.2" clip-path="url(#terminal-3382111945-line-17)">
+</text><text class="terminal-3382111945-r1" x="0" y="459.2" textLength="719.8" clip-path="url(#terminal-3382111945-line-18)">#&#160;what&#160;if&#160;the&#160;manager&#x27;s&#160;threshold&#160;had&#160;been&#160;5,000&#160;all&#160;along?</text><text class="terminal-3382111945-r2" x="1439.6" y="459.2" textLength="12.2" clip-path="url(#terminal-3382111945-line-18)">
+</text><text class="terminal-3382111945-r3" x="0" y="483.6" textLength="24.4" clip-path="url(#terminal-3382111945-line-19)">$&#160;</text><text class="terminal-3382111945-r4" x="24.4" y="483.6" textLength="451.4" clip-path="url(#terminal-3382111945-line-19)">nano-onto&#160;replay&#160;--with&#160;stricter.yaml</text><text class="terminal-3382111945-r2" x="1439.6" y="483.6" textLength="12.2" clip-path="url(#terminal-3382111945-line-19)">
+</text><text class="terminal-3382111945-r2" x="0" y="508" textLength="683.2" clip-path="url(#terminal-3382111945-line-20)">replayed&#160;2&#160;audit&#160;row(s)&#160;after&#160;#0&#160;under&#160;procurement@0.2.0</text><text class="terminal-3382111945-r2" x="1439.6" y="508" textLength="12.2" clip-path="url(#terminal-3382111945-line-20)">
+</text><text class="terminal-3382111945-r2" x="0" y="532.4" textLength="634.4" clip-path="url(#terminal-3382111945-line-21)">&#160;*&#160;&#160;&#160;1&#160;alice&#160;&#160;&#160;&#160;&#160;&#160;execute&#160;&#160;submit_purchase_order&#160;&#160;&#160;&#160;</text><text class="terminal-3382111945-r3" x="634.4" y="532.4" textLength="97.6" clip-path="url(#terminal-3382111945-line-21)">executed</text><text class="terminal-3382111945-r2" x="732" y="532.4" textLength="158.6" clip-path="url(#terminal-3382111945-line-21)">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;-&gt;&#160;</text><text class="terminal-3382111945-r5" x="890.6" y="532.4" textLength="195.2" clip-path="url(#terminal-3382111945-line-21)">pending_approval</text><text class="terminal-3382111945-r2" x="1439.6" y="532.4" textLength="12.2" clip-path="url(#terminal-3382111945-line-21)">
+</text><text class="terminal-3382111945-r2" x="0" y="556.8" textLength="976" clip-path="url(#terminal-3382111945-line-22)">&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;needs&#160;approval&#160;by&#160;dept_manager&#160;(Department&#160;manager):&#160;Order&#160;exceeds&#160;5,000</text><text class="terminal-3382111945-r2" x="1439.6" y="556.8" textLength="12.2" clip-path="url(#terminal-3382111945-line-22)">
+</text><text class="terminal-3382111945-r2" x="0" y="581.2" textLength="524.6" clip-path="url(#terminal-3382111945-line-23)">1&#160;of&#160;1&#160;event(s)&#160;would&#160;have&#160;gone&#160;differently</text><text class="terminal-3382111945-r2" x="1439.6" y="581.2" textLength="12.2" clip-path="url(#terminal-3382111945-line-23)">
+</text><text class="terminal-3382111945-r2" x="0" y="605.6" textLength="195.2" clip-path="url(#terminal-3382111945-line-24)">&#160;&#160;PurchaseOrder:</text><text class="terminal-3382111945-r7" x="195.2" y="605.6" textLength="85.4" clip-path="url(#terminal-3382111945-line-24)">PO-0003</text><text class="terminal-3382111945-r2" x="280.6" y="605.6" textLength="366" clip-path="url(#terminal-3382111945-line-24)">:&#160;exists&#160;only&#160;in&#160;what&#160;happened</text><text class="terminal-3382111945-r2" x="1439.6" y="605.6" textLength="12.2" clip-path="url(#terminal-3382111945-line-24)">
+</text>
+    </g>
+    </g>
+</svg>

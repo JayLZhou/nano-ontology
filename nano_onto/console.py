@@ -105,6 +105,17 @@ def make_console(engine: Engine, tokens_path: str | Path | None = None, demo_use
             return {"inbox": [r for r in engine.pending(actor.role) if r["actor"]["id"] != actor.id],
                     "own_waiting": [r["id"] for r in engine.pending(actor.role) if r["actor"]["id"] == actor.id],
                     "mine": mine[::-1][:50]}
+        if path == "/api/why":
+            from .causal import why
+
+            return why(engine, query["type"], query["id"], query.get("member"), actor)
+        if path == "/api/graph":
+            from .causal import graph
+
+            g = graph(engine)
+            if actor.role not in auditors:  # drift shows stored values; only auditors see it
+                g["drift"] = []
+            return g
         if path == "/api/audit":
             rows = engine.store.audit_log(int(query.get("limit", 200)))
             scope = "all" if actor.role in auditors else "own"
@@ -115,6 +126,10 @@ def make_console(engine: Engine, tokens_path: str | Path | None = None, demo_use
         if path in ("/api/explain", "/api/run"):
             params = body.get("params") or {}
             result = engine.execute(str(body.get("action", "")), params, actor, dry_run=path == "/api/explain")
+        elif path == "/api/plan":
+            from .causal import plan
+
+            return plan(engine, str(body.get("action", "")), body.get("params") or {}, actor)
         elif path == "/api/approve":
             result = engine.approve(str(body.get("request_id", "")), actor, body.get("note") or None)
         elif path == "/api/reject":

@@ -369,7 +369,7 @@ class Session:
         import shlex
 
         out = subprocess.run([sys.executable, "-m", "nano_onto.cli", *shlex.split(command)], capture_output=True, text=True,
-                             env={**self.env, **(extra_env or {})})
+                             env={**self.env, **(extra_env or {})}, cwd=self.dir)
         text_out = (out.stdout + out.stderr).replace(str(self.dir) + "/", "")
         self.show("nano-onto " + command, text_out)
         return text_out
@@ -424,7 +424,8 @@ def terminals() -> None:
     s = Session(width=126)
     schema = s.dir / "ontology.yaml"
     schema.write_text(schema.read_text("utf-8").replace("version: 0.1.0", "version: 0.2.0")
-                      .replace("params.amount > 10000", "params.amount > 5000"), "utf-8")
+                      .replace("params.amount > 10000", "params.amount > 5000")
+                      .replace("Order exceeds 10,000", "Order exceeds 5,000"), "utf-8")
     s.note("someone lowered the approval threshold in ontology.yaml from 10000 to 5000")
     s.run("run submit_purchase_order -p title=Printers -p amount=7000 -p supplier=S-001", alice)
     s.run("migrate --dry-run")
@@ -439,6 +440,23 @@ def terminals() -> None:
     demo = re.sub(r"\n\n+", "\n", demo.strip())
     s.show("python examples/erp_readthrough/demo.py", demo)
     s.save("terminal-readthrough.svg", "your tables, in place")
+
+    # 6. the causal layer: consequences, plans and counterfactual replay
+    s = Session(width=118)
+    bob = {"NANO_ONTO_ACTOR": "bob", "NANO_ONTO_ROLE": "dept_manager"}
+    s.quiet("run", "submit_purchase_order", "-p", "title=Stationery", "-p", "amount=8000", "-p", "supplier=S-001",
+            "--actor", "alice", "--role", "employee")
+    s.note("what would this order change? (simulated in a shadow world)")
+    s.run("explain submit_purchase_order -p title=Routers -p amount=70000 -p supplier=S-001", bob)
+    s.note("alice is denied: is there a permitted way through?")
+    s.run("plan submit_purchase_order -p title=Chips -p amount=4800 -p supplier=S-003 --actor alice --role employee")
+    stricter = s.dir / "stricter.yaml"
+    stricter.write_text((s.dir / "ontology.yaml").read_text("utf-8").replace("version: 0.1.0", "version: 0.2.0")
+                        .replace("params.amount > 10000", "params.amount > 5000")
+                        .replace("Order exceeds 10,000", "Order exceeds 5,000"), "utf-8")
+    s.note("what if the manager's threshold had been 5,000 all along?")
+    s.run("replay --with stricter.yaml", {"PWD": str(s.dir)})
+    s.save("terminal-causal.svg", "the causal layer")
 
 
 def main() -> None:

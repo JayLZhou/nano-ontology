@@ -120,3 +120,6 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .hero { padding-top: 56px; } section { padding: 56px 0; }
   .frame { margin-top: 40px; }
 }
+
+/* Mermaid diagrams drawn from ```mermaid blocks in the docs */
+.prose .mermaid { overflow-x: auto; margin: 24px 0; text-align: center; }

@@ -39,7 +39,10 @@ _SQL_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?\Z")
 _INT = re.compile(r"[+-]?[0-9]+")
 _FLOAT = re.compile(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?")
 
-_TOP_KEYS = {"name", "version", "description", "roles", "object_types", "link_types", "action_types", "webhooks"}
+_TOP_KEYS = {"name", "version", "description", "roles", "object_types", "link_types", "action_types", "webhooks",
+             "causal"}
+AGGREGATES = ("count", "sum", "min", "max", "avg")
+_DERIVED_KEYS = {*AGGREGATES, "expr", "over", "direction", "where", "label", "description", "readable_by"}
 _ROLE_KEYS = {"label", "description"}
 _OBJECT_KEYS = {"label", "description", "primary_key", "id_prefix", "properties", "readable_by",
                 "visible_when", "source", "renamed_from"}
@@ -140,6 +143,7 @@ class ObjectType:
     table: str | None = None  # read-through: rows live in this existing table
     columns: dict[str, str] = field(default_factory=dict)  # property -> column
     renamed_from: str | None = None
+    derived: dict[str, "DerivedSpec"] = field(default_factory=dict)  # causal mechanisms owned by this type
 
     @property
     def restricted(self) -> bool:
@@ -147,6 +151,38 @@ class ObjectType:
 
     def column(self, prop: str) -> str:
         return self.columns.get(prop, prop)
+
+
+@dataclass
+class DerivedSpec:
+    """A causal mechanism: a value computed from other values, never stored or set directly.
+
+    ``kind`` is an aggregate (``count``/``sum``/``min``/``max``/``avg`` of ``of`` over the objects
+    linked to this one through ``over``, optionally filtered by ``where``) or ``expr`` (an
+    expression over this object as ``obj``).
+    """
+
+    name: str
+    owner: str
+    kind: str
+    of: str | None = None  # property (or derived value) of the related objects
+    over: str | None = None  # link type connecting the owner to the related objects
+    direction: str | None = None  # "in": related objects link to the owner; "out": the owner links to them
+    related: str | None = None  # object type of the related objects
+    where: str | None = None
+    expr: str | None = None
+    label: str | None = None
+    description: str | None = None
+    readable_by: list[str] | None = None
+
+    @property
+    def equation(self) -> str:
+        if self.kind == "expr":
+            return str(self.expr)
+        inner = "*" if self.kind == "count" else self.of
+        side = f"{self.related} --{self.over}--> {self.owner}" if self.direction == "in" else \
+            f"{self.owner} --{self.over}--> {self.related}"
+        return f"{self.kind}({inner}) over {side}" + (f" where {self.where}" if self.where else "")
 
 
 @dataclass
@@ -191,6 +227,14 @@ class Rule:
     role: str | None = None
     message: str | None = None
     source: dict[str, Any] | None = None
+
+    @property
+    def after(self) -> bool:
+        """True for a consequence rule: it reads ``after.*``, the world once the effects are applied."""
+        try:
+            return "after" in expr.root_names(expr.references(self.when))
+        except expr.ExprError:
+            return False
 
 
 @dataclass
@@ -261,6 +305,7 @@ class Ontology:
             onto.webhooks[name] = _parse_webhook(name, spec, errors)
         for name, spec in _mapping(top.get("action_types"), "action_types", errors).items():
             onto.action_types[name] = _parse_action(name, spec, errors)
+        _parse_causal(top.get("causal"), onto, errors)
         if not errors:
             errors.extend(onto.check())
         if errors:
@@ -293,6 +338,10 @@ class Ontology:
     def stamp(self) -> str:
         return f"{self.name}@{self.version}"
 
+    @property
+    def derived(self) -> list[DerivedSpec]:
+        return [d for ot in self.object_types.values() for d in ot.derived.values()]
+
     # ------------------------------------------------------------ validation
     def check(self) -> list[str]:
         errors: list[str] = []
@@ -306,9 +355,121 @@ class Ontology:
             if ot.visible_when is not None:
                 errors.extend(self._check_expr(ot.visible_when, None, f"object type {ot.name} visible_when",
                                                {"obj": ot.name}))
+        for spec in self.derived:
+            errors.extend(self._check_derived(spec))
+        if not errors:
+            errors.extend(self._check_derived_graph())
         for action in self.action_types.values():
             errors.extend(self._check_action(action))
         return errors
+
+    # ------------------------------------------------------------- the causal layer
+    def _check_derived(self, spec: DerivedSpec) -> list[str]:
+        where = f"causal {spec.owner}.{spec.name}"
+        owner = self.object_types[spec.owner]
+        errors = self._check_roles(spec.readable_by, f"{where} readable_by")
+        if not _IDENT.fullmatch(spec.name) or spec.name == "id" or spec.name in owner.properties \
+                or spec.name in self.links_from(spec.owner):
+            return errors + [f"{where}: the name must be an identifier that is not a property or link of {spec.owner}"]
+        if spec.kind == "expr":
+            return errors + self._check_expr(spec.expr, None, where, {"obj": spec.owner})
+        lt = self.link_types.get(spec.over or "")
+        if lt is None:
+            return errors + [f"{where}: 'over' must name a link type touching {spec.owner}"]
+        ends = {"in": lt.to_type == spec.owner, "out": lt.from_type == spec.owner}
+        if spec.direction is None:
+            if ends["in"] and ends["out"]:
+                return errors + [f"{where}: {lt.name} links {spec.owner} to itself; say direction: in or out"]
+            spec.direction = "in" if ends["in"] else "out" if ends["out"] else None
+        if spec.direction not in ("in", "out") or not ends[spec.direction]:
+            return errors + [f"{where}: link {lt.name} does not touch {spec.owner} in that direction"]
+        spec.related = lt.from_type if spec.direction == "in" else lt.to_type
+        related = self.object_types[spec.related]
+        if spec.kind != "count":
+            if spec.of not in related.properties and spec.of not in related.derived:
+                errors.append(f"{where}: {spec.related} has no property or derived value {spec.of!r}")
+            elif spec.of in related.properties and related.properties[spec.of].type not in ("number", "integer") \
+                    and spec.kind in ("sum", "avg"):
+                errors.append(f"{where}: {spec.kind} needs a number, {spec.related}.{spec.of} is not one")
+        if spec.where:
+            errors.extend(self._check_expr(spec.where, None, f"{where} where", {"obj": spec.related}))
+        return errors
+
+    def mechanism_inputs(self, spec: DerivedSpec) -> list[tuple[str, str]]:
+        """The ``(type, member)`` values a mechanism reads: properties, derived values and links."""
+        inputs: list[tuple[str, str]] = []
+
+        def walk(type_name: str, source: str) -> None:
+            for path in expr.references(source):
+                if path[0] != "obj":
+                    continue
+                current = type_name
+                for member in path[1:]:
+                    inputs.append((current, member))
+                    link = self.links_from(current).get(member)
+                    if link is None:
+                        break
+                    current = link.to_type
+
+        if spec.kind == "expr":
+            walk(spec.owner, spec.expr)
+        else:
+            inputs.append(("link", spec.over))
+            if spec.of:
+                inputs.append((spec.related, spec.of))
+            if spec.where:
+                walk(spec.related, spec.where)
+        return inputs
+
+    def _check_derived_graph(self) -> list[str]:
+        """Mechanisms must form an acyclic graph, and must not summarise data their readers cannot see."""
+        errors: list[str] = []
+        deps = {(d.owner, d.name): [(t, m) for t, m in self.mechanism_inputs(d)
+                                    if t in self.object_types and m in self.object_types[t].derived]
+                for d in self.derived}
+        state: dict[tuple[str, str], int] = {}
+
+        def visit(node, trail):
+            if state.get(node) == 1:
+                cycle = trail[trail.index(node):] + [node]
+                errors.append("causal mechanisms form a cycle: " + " -> ".join(f"{t}.{n}" for t, n in cycle))
+                return
+            if state.get(node) == 2:
+                return
+            state[node] = 1
+            for nxt in deps[node]:
+                visit(nxt, trail + [node])
+            state[node] = 2
+
+        for node in deps:
+            visit(node, [])
+        if errors:
+            return errors
+        for d in self.derived:
+            if d.readable_by is None and self._summarises_hidden(d, set()):
+                errors.append(f"causal {d.owner}.{d.name} summarises data some roles may not read; "
+                              "declare readable_by for it")
+        return errors
+
+    def _summarises_hidden(self, d: DerivedSpec, seen: set) -> bool:
+        if (d.owner, d.name) in seen:
+            return False
+        seen.add((d.owner, d.name))
+        if d.kind != "expr":
+            related = self.object_types[d.related]
+            if related.readable_by or related.visible_when:
+                return True
+        for type_name, member in self.mechanism_inputs(d):
+            ot = self.object_types.get(type_name)
+            if ot is None:
+                continue
+            if member in ot.properties and ot.properties[member].readable_by:
+                return True
+            if member in ot.derived and (ot.derived[member].readable_by or self._summarises_hidden(ot.derived[member], seen)):
+                return True
+            if ot.readable_by and type_name != d.owner:
+                return True
+        return False
 
     def _check_roles(self, roles: list[str] | None, where: str) -> list[str]:
         return [f"{where}: unknown role {r!r}" for r in roles or [] if r not in self.roles]
@@ -397,7 +558,9 @@ class Ontology:
             seen.add(rule.id)
             if rule.outcome == "require_approval" and rule.role not in self.roles:
                 errors.append(f"{where}: rule {rule.id} requires approval from unknown role {rule.role!r}")
-            errors.extend(self._check_expr(rule.when, action, f"{where} rule {rule.id}"))
+            errors.extend(self._check_expr(rule.when, action, f"{where} rule {rule.id}",
+                                           after={e.alias: e.target for e in action.effects
+                                                  if e.kind == "create" and e.alias}))
         aliases: dict[str, str] = {}
         for i, effect in enumerate(action.effects):
             label = f"{where} effect #{i + 1} ({effect.kind})"
@@ -455,14 +618,24 @@ class Ontology:
                 errors.extend(self._check_expr(value, action, label, aliases))
         return errors
 
-    def _check_expr(self, source, action, label, aliases=None) -> list[str]:
+    def _check_expr(self, source, action, label, aliases=None, after=None) -> list[str]:
         try:
             paths = expr.references(source)
         except expr.ExprError as exc:
             return [f"{label}: {exc}"]
         errors = []
         for path in sorted(paths):
-            problem = self._check_path(path, action, aliases or {})
+            if path[0] == "after" and after is not None:
+                if len(path) < 2:
+                    problem = "use after.params.* or after.<alias of a created object>"
+                elif path[1] == "params":
+                    problem = self._check_path(path[1:], action, {})
+                elif path[1] in after:
+                    problem = self._walk_object(after[path[1]], path[2:])
+                else:
+                    problem = f"after.{path[1]}: not a parameter or the alias of an object this action creates"
+            else:
+                problem = self._check_path(path, action, aliases or {})
             if problem:
                 errors.append(f"{label}: {'.'.join(path)}: {problem}")
         return errors
@@ -486,14 +659,14 @@ class Ontology:
             if param.type != "object_ref":
                 return None if len(path) == 2 else f"parameter {path[1]!r} is a {param.type}, not an object"
             return self._walk_object(param.object_type, path[2:])
-        allowed = ["actor.*", *(["params.*"] if action is not None else []), *sorted(aliases)]
+        allowed = ["actor.*", *(["params.*", "after.*"] if action is not None else []), *sorted(aliases)]
         return f"unknown name {root!r} (available here: {', '.join(allowed)})"
 
     def _walk_object(self, type_name, rest) -> str | None:
         current = type_name
         for i, member in enumerate(rest):
             ot = self.object_types[current]
-            if member == "id" or member in ot.properties:
+            if member == "id" or member in ot.properties or member in ot.derived:
                 return None if i == len(rest) - 1 else f"{member!r} is a value, not an object"
             link = self.links_from(current).get(member)
             if link is None:
@@ -719,6 +892,37 @@ def _parse_webhook(name: str, raw: Any, errors: list[str]) -> dict[str, Any]:
         elif key == "max_attempts" and isinstance(value, float) and not value.is_integer():
             errors.append(f"{where}: max_attempts must be an integer")
     return spec
+
+
+def _parse_causal(raw: Any, onto: "Ontology", errors: list[str]) -> None:
+    """``causal: {Type: {name: {sum: prop, over: link, where: ...} | {expr: ...}}}``."""
+    for type_name, members in _mapping(raw, "causal", errors).items():
+        ot = onto.object_types.get(type_name)
+        if ot is None:
+            errors.append(f"causal: unknown object type {type_name!r}")
+            continue
+        for name, spec_raw in _mapping(members, f"causal {type_name}", errors).items():
+            where = f"causal {type_name}.{name}"
+            spec = _mapping(spec_raw, where, errors, _DERIVED_KEYS)
+            kinds = [k for k in (*AGGREGATES, "expr") if k in spec]
+            if len(kinds) != 1:
+                errors.append(f"{where}: needs exactly one of {', '.join((*AGGREGATES, 'expr'))}")
+                continue
+            kind = kinds[0]
+            if kind == "expr" and (spec.get("over") or spec.get("where")):
+                errors.append(f"{where}: 'over' and 'where' belong to aggregates, not to expr")
+            if kind != "expr" and not spec.get("over"):
+                errors.append(f"{where}: an aggregate needs 'over' (the link to the objects it summarises)")
+            of = spec.get(kind) if kind not in ("expr", "count") else None
+            if kind not in ("expr", "count") and not isinstance(of, str):
+                errors.append(f"{where}: {kind} names the property to aggregate, e.g. {kind}: amount")
+            ot.derived[name] = DerivedSpec(
+                name=name, owner=type_name, kind=kind, of=of, over=spec.get("over"), direction=spec.get("direction"),
+                where=_text(spec.get("where"), f"{where} where", errors),
+                expr=_text(spec.get("expr"), f"{where} expr", errors) if kind == "expr" else None,
+                label=spec.get("label"), description=spec.get("description"),
+                readable_by=_roles(spec.get("readable_by"), f"{where} readable_by", errors),
+            )
 
 
 def _parse_action(name: str, raw: Any, errors: list[str]) -> ActionType:

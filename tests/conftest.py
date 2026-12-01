@@ -24,6 +24,12 @@ def seed() -> dict:
     return copy.deepcopy(_SEED)
 
 
+def without_consequences(data: dict) -> None:
+    """Drop the example's consequence rule, for tests about what happens when effects run for real."""
+    rules = data["action_types"]["submit_purchase_order"]["rules"]
+    rules[:] = [r for r in rules if "after." not in r["when"]]
+
+
 def make_engine(mutate=None, store=None) -> Engine:
     """Procurement engine on a fresh store; ``mutate(raw)`` edits the ontology first."""
     data = raw_schema()

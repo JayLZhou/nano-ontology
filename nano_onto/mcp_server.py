@@ -56,11 +56,33 @@ _BUILTINS: dict[str, dict[str, Any]] = {
         },
     },
     "onto_explain": {
-        "description": "Dry-run an action: shows which rules would fire. Changes nothing.",
+        "description": "Dry-run an action: shows which rules would fire and the impact on derived values "
+        "(e.g. a supplier's open exposure before -> after). Changes nothing.",
         "inputSchema": {
             "type": "object",
             "properties": {"action": {"type": "string"}, "params": {"type": "object"}},
             "required": ["action"],
+            "additionalProperties": False,
+        },
+    },
+    "onto_plan": {
+        "description": "If an action is denied, find the shortest sequence of permitted actions (by you or by other "
+        "roles) after which it would go through, with the approvals each step needs. Simulated; changes nothing.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"action": {"type": "string"}, "params": {"type": "object"}},
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    },
+    "onto_why": {
+        "description": "How an object, or one of its properties, links or derived values, came to be what it is: "
+        "every recorded change, who made it, through which action, which rules fired and who approved it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"type": {"type": "string"}, "id": {"type": "string"},
+                           "member": {"type": "string", "description": "optional property, link or derived value"}},
+            "required": ["type", "id"],
             "additionalProperties": False,
         },
     },
@@ -171,6 +193,14 @@ class MCPServer:
             if name == "onto_explain":
                 res = eng.explain(args["action"], args.get("params") or {}, self.actor)
                 return res.to_dict(), False
+            if name == "onto_plan":
+                from .causal import plan
+
+                return plan(eng, args["action"], args.get("params") or {}, self.actor), False
+            if name == "onto_why":
+                from .causal import why
+
+                return why(eng, args["type"], str(args["id"]), args.get("member"), self.actor), False
             if name == "onto_pending_approvals":
                 return eng.pending(self.actor.role), False
             if name == "onto_approve":

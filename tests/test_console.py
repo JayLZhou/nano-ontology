@@ -165,3 +165,25 @@ def test_stale_engine_reports_a_conflict(demo):
     engine.store.set_meta("ontology", {**stamp, "fingerprint": "changed-elsewhere"})  # another process migrated
     status, body = call(url, "/api/objects?type=Supplier", "carol")
     assert status == 409 and "restart this process" in body["error"]
+
+
+def test_causal_endpoints(demo):
+    url, engine = demo
+    order = {"action": "submit_purchase_order", "params": {"title": "x", "amount": "60000", "supplier": "S-002"}}
+    explained = call(url, "/api/explain", "bob", order)[1]
+    assert explained["impact"] == [{"object": "Supplier:S-002", "value": "open_exposure", "before": 23800, "after": 83800}]
+    assert call(url, "/api/explain", "alice", order)[1]["impact"][0]["after"] == "***"
+    blocked = {"action": "submit_purchase_order", "params": {"title": "x", "amount": "10", "supplier": "S-003"}}
+    way = call(url, "/api/plan", "alice", blocked)[1]
+    assert way["status"] == "possible" and way["steps"][0]["action"] == "reinstate_supplier"
+    assert engine.store.get("Supplier", "S-003")["blacklisted"] is True
+    call(url, "/api/run", "alice", {"action": "submit_purchase_order",
+                                    "params": {"title": "x", "amount": "10", "supplier": "S-001"}})
+    story = call(url, "/api/why?type=PurchaseOrder&id=PO-0003", "alice")[1]
+    assert story["history"][0]["actor"] == "alice"
+    assert call(url, "/api/why?type=PurchaseOrder&id=PO-0002", "alice")[0] == 400  # hidden from her
+    g = call(url, "/api/graph", "alice")[1]
+    assert {"Supplier.open_exposure", "action:reinstate_supplier"} <= {n["id"] for n in g["nodes"]}
+    engine.store.update("PurchaseOrder", "PO-0003", {"title": "edited by hand"})
+    assert call(url, "/api/graph", "alice")[1]["drift"] == []  # drift shows stored values: auditors only
+    assert call(url, "/api/graph", "carol")[1]["drift"][0]["now"] == "edited by hand"

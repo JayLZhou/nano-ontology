@@ -11,6 +11,7 @@
 - [对象类型](#对象类型)
 - [关系类型](#关系类型)
 - [动作类型](#动作类型)：[参数](#参数) · [规则](#规则) · [效果](#效果)
+- [因果机制](#因果机制)
 - [表达式](#表达式)
 - [读权限](#读权限)
 - [直读已有表（read-through）](#直读已有表read-through)
@@ -27,6 +28,7 @@ roles: {...}
 object_types: {...}
 link_types: {...}
 action_types: {...}
+causal: {...}            # optional: computed values, see Causal mechanisms
 webhooks: {...}          # optional
 ```
 
@@ -137,6 +139,17 @@ rules:
 
 每条规则都会被判定；`when` 是一个基于 `params` 和 `actor` 的[表达式](#表达式)。
 
+`when` 里读取 `after.` 的规则是**后果规则**：它针对效果执行之后的世界来判定，这个世界由引擎模拟出来，不写入任何东西。`after.params.<name>` 沿着参数进入那个世界，`after.<别名>` 读取动作创建的对象：
+
+```yaml
+  - id: supplier_exposure
+    when: after.params.supplier.open_exposure > 75000   # a causal mechanism, after this order
+    then: warn
+    message: This order takes the supplier's open exposure above 75,000
+```
+
+后果规则和其他规则一样可以拒绝、警告或要求审批，并会在最后一个审批到达时重新判定。如果模拟的效果本身会失败，动作会直接是 `invalid`。详见[因果层](./causal_cn.md#后果规则after)。
+
 | `then` | 规则触发时会怎样 |
 |---|---|
 | `deny` | 动作被**拒绝**。 |
@@ -171,14 +184,43 @@ effects:
 
 `create` 必须给每个没有默认值的必填属性赋值；`update` 不能修改主键。这两点都在加载时检查。
 
+## 因果机制
+
+机制是由其他值计算出来的值：从不存储，不能直接设置，永远是最新的。在 `causal:` 下按对象类型声明：
+
+```yaml
+causal:
+  Supplier:
+    open_exposure:
+      sum: amount                         # count: true | sum | min | max | avg: <property>
+      over: supplier                      # the link to the objects it summarises
+      where: "obj.status == 'approved'"   # optional filter; obj is the related object
+      label: Open exposure
+      readable_by: [dept_manager, cfo]
+  Department:
+    remaining: {expr: "obj.budget - obj.committed"}   # an expression over obj, the object itself
+```
+
+| 键 | 含义 |
+|---|---|
+| `count`、`sum`、`min`、`max`、`avg` | 对 `over` 另一端的对象做聚合。`count: true` 计数；其他几个写要聚合的属性（或机制）；`sum` 和 `avg` 需要数值。 |
+| `expr` | 关于 `obj` 的[表达式](#表达式)，可以读属性、关系和其他机制。 |
+| `over` | 要沿着走的关系类型（仅聚合）。 |
+| `direction` | `in` 或 `out`；只有当 `over` 连接同一类型自身时才需要。 |
+| `where` | 关于 `obj`（关系那一端的对象）的过滤条件（仅聚合）。 |
+| `label`、`description` | 显示在 `onto_describe`、控制台和因果图里。 |
+| `readable_by` | 可以读取这个值的角色。当机制汇总了某些角色无权读取的东西（被 `visible_when` 隐藏的行、脱敏属性、受限的类型或机制）时**必须**声明，这样一个计数就不会泄露被隐藏的内容。 |
+
+机制像属性一样读取（`params.supplier.open_exposure`、`after.params.department.remaining`），出现在 `get` 和 `onto_get` 结果的 `derived` 下，在已有表上同样可用。加载时会检查：输入必须存在，不能和属性或关系重名，不能成环。它们有什么用、基于它们的命令有哪些：[因果层](./causal_cn.md)。
+
 ## 表达式
 
 规则、`visible_when` 过滤条件和效果里的值，都用一种长得像 Python 的小表达式语言来写。它用 `ast` 解析、按白名单检查，然后解释执行；从不交给 `eval`，属性访问也只能触及本体里的数据。
 
 | | |
 |---|---|
-| 名称 | `params.<name>`、`actor.id`、`actor.role`、效果别名（`po`），以及 `visible_when` 里的 `obj` |
-| 成员 | 属性和指向单个对象的关系：`params.po.supplier.rating`；`.id` 是主键 |
+| 名称 | `params.<name>`、`actor.id`、`actor.role`、效果别名（`po`）、[后果规则](#规则)里的 `after.*`，以及 `visible_when` 和机制里的 `obj` |
+| 成员 | 属性、机制和指向单个对象的关系：`params.po.supplier.rating`；`.id` 是主键 |
 | 运算符 | `and or not`、`== != < <= > >=`、`in`、`not in`、`+ - * / // %`、`x if cond else y` |
 | 字面量 | 数字、字符串、`True False None`、列表 |
 | 函数 | `today()`（ISO 日期；可用 `$NANO_ONTO_TODAY` 覆盖）、`len abs min max lower upper` |

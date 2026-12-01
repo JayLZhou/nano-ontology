@@ -16,9 +16,13 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 | `init [--seed FILE]` | 建库，给数据库盖上本体的版本戳，可选导入种子数据（`{"objects": {Type: [...]}, "links": [{type, from, to}]}`）。 |
 | `describe [--actor A --role R]` | 列出类型、属性、关系、角色和动作。 |
 | `query TYPE [--where k=v ...] [--where-json JSON] [--limit N] [--after PK] [--actor A --role R]` | 返回一页对象，按主键排序；可以用等值过滤（`--where`）或运算符过滤（`--where-json '{"amount": {"gt": 50000}}'`）。输出是 `{objects, truncated, next}`；把 `next` 作为 `--after` 传入即可取下一页。 |
-| `get TYPE ID [--actor A --role R]` | 一个对象及其关系。 |
-| `explain ACTION -p k=v ... --actor A --role R` | 试运行一个动作并打印规则追踪。 |
+| `get TYPE ID [--actor A --role R]` | 一个对象及其关系和派生值。 |
+| `explain ACTION -p k=v ... --actor A --role R` | 试运行一个动作，打印规则追踪及其对派生值的影响。 |
 | `run ACTION -p k=v ... --actor A --role R` | 执行一个动作。也可以用 `--params-json '{...}'` 代替 `-p`。 |
+| `plan ACTION -p k=v ... --actor A --role R [--depth N]` | 如果动作会被拒，找出最短的一串合规动作（由你或其他角色执行），执行完之后它就能通过。只做模拟，不改任何东西。见[因果层](./causal_cn.md#计划plan)。 |
+| `why TYPE ID [MEMBER] [--actor A --role R]` | 一个对象，或它的某个属性、关系、派生值的每一次已记录改动：谁、通过哪个动作、触发了哪些规则、谁批准的、之前的值。对派生值还给出公式和输入。 |
+| `replay [--with FILE] [--without SEQ ...] [--since SEQ] [--all]` | 换一个本体，或去掉某些审计记录，重跑已记录的历史，列出哪些事情的结果会不同。除非用 `--since` 指定，窗口从最后一次迁移之后开始。 |
+| `causal [--format text\|mermaid\|dot\|json]` | 因果图：每个动作设置什么、什么输入每个派生值、每条规则读取和把关什么、各自实际被执行过多少次，以及绕过 nano-onto 发生变化的值。 |
 | `pending [--role R]` | 仍在等待的审批请求（可按角色筛选）。 |
 | `request ID` | 一条审批请求及其状态。 |
 | `approve ID --actor A --role R [--note TEXT]` | 记录一次批准；如果是最后一个需要的批准，就执行这个动作。 |

@@ -98,9 +98,74 @@ def _print_result(res: ActionResult, as_json: bool, deliveries: list[dict[str, A
         print(f"  created {alias}: {pk}")
     for item in res.updated:
         print(f"  updated {item}")
+    for item in res.impact:
+        print(f"  impact: {item['object']}.{item['value']} {item['before']!r} -> {item['after']!r}")
     for item in deliveries or []:
         print(f"  webhook {item['webhook']} ({item['id']}): {item['status']}"
               + (f" -- {item['error']}; will retry with `nano-onto deliver`" if item["error"] else ""))
+
+
+def _print_plan(result: dict[str, Any]) -> None:
+    goal = result["goal"]
+    print(f"goal: {goal['action']} as {goal['actor']['id']} ({goal['actor']['role']}) -- now {goal['now']}")
+    if result["status"] == "possible":
+        if not result["steps"]:
+            print("it can go through as it is" + (f"; approvals: {', '.join(result['finally']['approvals'])}"
+                                                   if result["finally"]["approvals"] else ""))
+        for i, step in enumerate(result["steps"], 1):
+            params = " ".join(f"{k}={v}" for k, v in step["params"].items())
+            approvals = f" (approved by {', '.join(step['approvals'])})" if step["approvals"] else ""
+            print(f"  {i}. {step['by']}: {step['action']} {params}{approvals}")
+            print(f"     because {step['because']}")
+        if result["steps"]:
+            approvals = result["finally"]["approvals"]
+            print(f"  {len(result['steps']) + 1}. you: {goal['action']}"
+                  + (f" (then approved by {', '.join(approvals)})" if approvals else ""))
+    else:
+        print(f"no plan ({result['status']}): " + (result.get("note") or f"searched {result.get('searched', 0)} option(s)"))
+        for blocker in result.get("blockers", []):
+            by = blocker["changeable_by"]
+            print(f"  - {blocker['variable']}: " + (", ".join(by) if isinstance(by, list) and by else
+                                                    "nobody" if isinstance(by, list) else by))
+    for other in result.get("others_could") or []:
+        print(f"  someone with role {other['role']} could do it ({other['outcome']})")
+
+
+def _print_replay(report: dict[str, Any], everything: bool) -> None:
+    print(f"replayed {report['window']['rows']} audit row(s) after #{report['window']['after_seq']} under "
+          f"{report['ontology']['counterfactual']}" + (f", without {report['without']}" if report["without"] else ""))
+    if report.get("crosses"):
+        print(f"note: the window crosses the migration at #{report['crosses'][-1]}; events before it ran under an "
+              f"earlier ontology and are replayed under {report['ontology']['counterfactual']} as well")
+    shown = [e for e in report["events"] if everything or e["differs"]]
+    for e in shown:
+        mark = "*" if e["differs"] else " "
+        print(f" {mark}{e['seq']:>4} {e['actor']:<10} {e['event']:<8} {e['action'] or '-':<24} "
+              f"{e['happened']:<17} -> {e['would_happen']}")
+        for message in e.get("messages", [])[:2] if e["differs"] else []:
+            print(f"        {message}")
+    print(f"{report['differences']} of {len(report['events'])} event(s) would have gone differently")
+    for item in report["state"]:
+        extra = "".join(f"  {k}: {v[0]!r} -> {v[1]!r}" for k, v in item.get("values", {}).items())
+        print(f"  {item['object']}: {item['difference']}{extra}")
+
+
+def _print_graph(g: dict[str, Any]) -> None:
+    labels = {n["id"]: (n["id"] if n["kind"] in ("value", "link") else n["label"]) for n in g["nodes"]}
+    for kind, title in (("sets", "interventions (action -> value)"), ("feeds", "mechanisms (value -> derived value)"),
+                        ("read by", "rules read (value -> rule)"), ("gates", "rules gate (rule -> action)")):
+        edges = [e for e in g["edges"] if e["kind"] == kind]
+        if edges:
+            print(f"{title}:")
+        for e in edges:
+            note = e.get("outcome") or ("after the action" if e.get("consequence") else "")
+            if "observed" in e:
+                note = f"seen {e['observed']}x"
+            print(f"  {labels[e['from']]} -> {labels[e['to']]}" + (f"   [{note}]" if note else ""))
+    if g["never_executed"]:
+        print("never executed: " + ", ".join(g["never_executed"]))
+    for d in g["drift"]:
+        print(f"changed outside nano-onto: {d['object']}.{d['value']} was written as {d['last_written']!r}, is {d['now']!r}")
 
 
 def _dump(data: Any, as_json: bool) -> None:
@@ -143,6 +208,31 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("action")
         p.add_argument("--param", "-p", action="append", help="key=value")
         p.add_argument("--params-json", help="parameters as a JSON object")
+
+    p = sub.add_parser("plan", help="how could this action go through? the shortest permitted sequence of actions")
+    _add_common(p, actor="required")
+    p.add_argument("action")
+    p.add_argument("--param", "-p", action="append", help="key=value")
+    p.add_argument("--params-json", help="parameters as a JSON object")
+    p.add_argument("--depth", type=int, default=3, help="longest plan to look for (default 3 steps)")
+
+    p = sub.add_parser("why", help="how an object, or one of its values, came to be what it is")
+    _add_common(p, actor="optional")
+    p.add_argument("type")
+    p.add_argument("id")
+    p.add_argument("member", nargs="?", help="a property, link or derived value")
+
+    p = sub.add_parser("replay", help="re-run history under another ontology, or without some events")
+    _add_common(p)
+    p.add_argument("--with", dest="other", metavar="FILE", help="ontology to replay under (default: the current one)")
+    p.add_argument("--without", action="append", default=[], metavar="SEQ",
+                   help="audit sequence number(s) of events to leave out (repeat, or comma-separate)")
+    p.add_argument("--since", type=int, metavar="SEQ", help="start after this audit row (default: after the last migration)")
+    p.add_argument("--all", action="store_true", help="list every event, not only the ones that differ")
+
+    p = sub.add_parser("causal", help="the causal graph: what sets what, what feeds what, what gates what")
+    _add_common(p)
+    p.add_argument("--format", choices=["text", "mermaid", "dot", "json"], default="text")
 
     p = sub.add_parser("pending", help="list pending approval requests")
     _add_common(p)
@@ -323,6 +413,42 @@ def _main(args) -> int:
                 mark = "x" if t["fired"] else " "
                 print(f"  [{mark}] {t['rule']}: {t['when']}" + (f" -> {t['outcome']}" if t["outcome"] else ""))
         return 0 if res.status in ("executed", "pending_approval", "rejected") else 2
+    elif args.cmd == "plan":
+        from .causal import plan
+
+        result = plan(engine, args.action, _parse_params(args.param, args.params_json), Actor(args.actor, args.role),
+                      depth=args.depth)
+        if args.json:
+            _dump(result, True)
+        else:
+            _print_plan(result)
+        return 0 if result["status"] == "possible" else 2
+    elif args.cmd == "why":
+        from .causal import why
+
+        _dump(why(engine, args.type, args.id, args.member, _reader(args)), args.json)
+    elif args.cmd == "replay":
+        from .causal import replay
+
+        other = Ontology.load(args.other) if args.other else None
+        without = {int(x) for item in args.without for x in str(item).split(",") if x.strip()}
+        report = replay(engine, other, without, args.since)
+        if args.json:
+            _dump(report, True)
+        else:
+            _print_replay(report, args.all)
+    elif args.cmd == "causal":
+        from .causal import dot, graph, mermaid
+
+        g = graph(engine)
+        if args.format == "json":
+            _dump(g, True)
+        elif args.format == "mermaid":
+            print(mermaid(g))
+        elif args.format == "dot":
+            print(dot(g))
+        else:
+            _print_graph(g)
     elif args.cmd == "pending":
         _dump(engine.pending(args.role), args.json)
     elif args.cmd == "request":

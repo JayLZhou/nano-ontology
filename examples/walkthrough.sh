@@ -55,7 +55,8 @@ step "9. Everything that was attempted is on the record"
 run nano-onto audit
 
 step "10. Change a rule: the database refuses the new ontology until the change is reviewed"
-sed -i.bak -e 's/^version: 0.1.0/version: 0.2.0/' -e 's/params.amount > 10000/params.amount > 5000/' "$WORK/ontology.yaml"
+sed -i.bak -e 's/^version: 0.1.0/version: 0.2.0/' -e 's/params.amount > 10000/params.amount > 5000/' \
+    -e 's/Order exceeds 10,000/Order exceeds 5,000/' "$WORK/ontology.yaml"
 fails nano-onto run submit_purchase_order -p title=Printers -p amount=7000 -p supplier=S-001 $ALICE
 run nano-onto migrate --dry-run
 run nano-onto migrate --by carol
@@ -94,5 +95,26 @@ echo "alice's audit view -> $(see alice audit | python3 -c 'import json, sys; d 
 echo "carol's audit view -> $(see carol audit | python3 -c 'import json, sys; d = json.load(sys.stdin); print(d["scope"], "entries:", len(d["rows"]))')"
 echo "alice sees bank account -> $(see alice 'object?type=Supplier&id=S-001' | python3 -c 'import json, sys; print(json.load(sys.stdin)["properties"]["bank_account"])')"
 kill "$SERVER"
+
+step "15. The causal layer: what would this order change?"
+run nano-onto explain submit_purchase_order -p title=Routers -p amount=70000 -p supplier=S-001 $BOB
+
+step "16. A blocked request: is there a permitted way through?"
+run nano-onto plan submit_purchase_order -p title=Chips -p amount=4800 -p supplier=S-003 $ALICE
+
+step "17. Why is this value what it is?"
+run nano-onto why Supplier S-002 blacklisted $CAROL
+
+step "18. What if history had run under other rules?"
+sed -e 's/params.amount > 5000/params.amount > 2000/' -e 's/Order exceeds 5,000/Order exceeds 2,000/' \
+    -e 's/^version: 0.2.0/version: 0.3.0/' "$WORK/ontology.yaml" > "$WORK/stricter.yaml"
+run nano-onto replay --with "$WORK/stricter.yaml" --since 0
+PRINTERS=$(nano-onto pending --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["id"])')
+run nano-onto approve "$PRINTERS" $BOB
+SIGNED=$(nano-onto audit --json | python3 -c 'import json, sys; print([r["seq"] for r in json.load(sys.stdin) if r["event"] == "approve" and r["outcome"] == "recorded"][-1])')
+run nano-onto replay --without "$SIGNED"
+
+step "19. The causal graph"
+run nano-onto causal
 
 printf '\n\033[1mDone.\033[0m The whole flow ran against %s (now deleted).\n' "$NANO_ONTO_DB"

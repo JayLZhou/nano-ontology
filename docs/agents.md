@@ -23,13 +23,15 @@ Each action in the ontology is one tool. Its description lists the action's allo
 |---|---|
 | `onto_describe` | Object types, properties, links, roles and actions, as this actor may see them |
 | `onto_query` | One page of objects, with exact values or operator filters (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`) and read permissions applied. The result is `{objects, truncated, next}`; if `truncated` is true, call again with `after` set to `next` |
-| `onto_get` | One object with its outgoing links |
-| `onto_explain` | Dry-run an action: the outcome and the rule trace, nothing changed |
+| `onto_get` | One object with its outgoing links and derived values |
+| `onto_explain` | Dry-run an action: the outcome, the rule trace and its impact on derived values, nothing changed |
+| `onto_plan` | For a refused action: the shortest sequence of permitted actions (by this actor or by other roles) after which it would go through. Simulated, nothing changed |
+| `onto_why` | How an object, or one of its properties, links or derived values, came to be: every recorded change, who made it, through which action, which rules fired, who approved |
 | `onto_request_status` | Has a held action happened yet? (`pending` / `executed` / `denied` / `rejected` / `failed` / `stale`) |
 | `onto_pending_approvals` | Requests waiting for this actor's role |
 | `onto_approve`, `onto_reject` | Decide a request (never your own) |
 
-Every action result carries a `status`: `executed`, `pending_approval`, `denied` or `invalid`. The tool descriptions tell the model to report it truthfully; `pending_approval` in particular means the change has **not** happened.
+Every action result carries a `status`: `executed`, `pending_approval`, `denied` or `invalid`. The tool descriptions tell the model to report it truthfully; `pending_approval` in particular means the change has **not** happened. When an action is `denied`, `onto_plan` gives the model a permitted way through instead of leaving it to retry variations, and names the steps that need someone else, so the model can say who to ask. See [The causal layer](./causal.md).
 
 ## MCP over stdio
 

@@ -11,6 +11,7 @@ The file is checked strictly when it loads (`nano-onto validate`): unknown keys,
 - [Object types](#object-types)
 - [Link types](#link-types)
 - [Action types](#action-types): [parameters](#parameters) · [rules](#rules) · [effects](#effects)
+- [Causal mechanisms](#causal-mechanisms)
 - [Expressions](#expressions)
 - [Read permissions](#read-permissions)
 - [Existing tables (read-through)](#existing-tables-read-through)
@@ -27,6 +28,7 @@ roles: {...}
 object_types: {...}
 link_types: {...}
 action_types: {...}
+causal: {...}            # optional: computed values, see Causal mechanisms
 webhooks: {...}          # optional
 ```
 
@@ -137,6 +139,17 @@ rules:
 
 Every rule is evaluated; `when` is an [expression](#expressions) over `params` and `actor`.
 
+A rule whose `when` reads `after.` is a **consequence rule**: it is evaluated against the world as it would be after the effects, which the engine simulates without writing anything. `after.params.<name>` follows a parameter into that world and `after.<alias>` reads an object the action creates:
+
+```yaml
+  - id: supplier_exposure
+    when: after.params.supplier.open_exposure > 75000   # a causal mechanism, after this order
+    then: warn
+    message: This order takes the supplier's open exposure above 75,000
+```
+
+Consequence rules can deny, warn or require approval like any rule, and are evaluated again when the last approval arrives. If the simulated effects fail, the action is `invalid` up front. See [The causal layer](./causal.md#consequence-rules-after).
+
 | `then` | Effect when the rule fires |
 |---|---|
 | `deny` | The action is **denied**. |
@@ -171,14 +184,43 @@ effects:
 
 A `create` must set every required property that has no default; an `update` cannot change the primary key. Both are checked at load time.
 
+## Causal mechanisms
+
+A mechanism is a value computed from other values: never stored, never set directly, always current. Declare them under `causal:`, per object type:
+
+```yaml
+causal:
+  Supplier:
+    open_exposure:
+      sum: amount                         # count: true | sum | min | max | avg: <property>
+      over: supplier                      # the link to the objects it summarises
+      where: "obj.status == 'approved'"   # optional filter; obj is the related object
+      label: Open exposure
+      readable_by: [dept_manager, cfo]
+  Department:
+    remaining: {expr: "obj.budget - obj.committed"}   # an expression over obj, the object itself
+```
+
+| Key | Meaning |
+|---|---|
+| `count`, `sum`, `min`, `max`, `avg` | An aggregate over the objects at the other end of `over`. `count: true` counts them; the others name the property (or mechanism) to aggregate; `sum` and `avg` need numbers. |
+| `expr` | An [expression](#expressions) over `obj`. It may read properties, links and other mechanisms. |
+| `over` | The link type to follow (aggregates only). |
+| `direction` | `in` or `out`; needed only when `over` links a type to itself. |
+| `where` | A filter over `obj`, the related object (aggregates only). |
+| `label`, `description` | Shown in `onto_describe`, the console and the causal graph. |
+| `readable_by` | Roles that may read the value. **Required** when the mechanism summarises anything some role may not read (rows hidden by `visible_when`, masked properties, restricted types or mechanisms), so that a count cannot reveal what is hidden. |
+
+Mechanisms are read like properties (`params.supplier.open_exposure`, `after.params.department.remaining`), appear under `derived` in `get` and `onto_get`, and work on existing tables. At load time they must name existing inputs, must not collide with a property or link, and must not form a cycle. What they are for, and the commands built on them: [The causal layer](./causal.md).
+
 ## Expressions
 
 Rules, `visible_when` filters and effect values are written in a small expression language that looks like Python. It is parsed with `ast`, checked against a whitelist and interpreted; it is never passed to `eval`, and attribute access only ever reaches ontology data.
 
 | | |
 |---|---|
-| Names | `params.<name>`, `actor.id`, `actor.role`, effect aliases (`po`), and `obj` in `visible_when` |
-| Members | properties and to-one links: `params.po.supplier.rating`; `.id` is the primary key |
+| Names | `params.<name>`, `actor.id`, `actor.role`, effect aliases (`po`), `after.*` in [consequence rules](#rules), and `obj` in `visible_when` and mechanisms |
+| Members | properties, mechanisms and to-one links: `params.po.supplier.rating`; `.id` is the primary key |
 | Operators | `and or not`, `== != < <= > >=`, `in`, `not in`, `+ - * / // %`, `x if cond else y` |
 | Literals | numbers, strings, `True False None`, lists |
 | Functions | `today()` (ISO date; override with `$NANO_ONTO_TODAY`), `len abs min max lower upper` |

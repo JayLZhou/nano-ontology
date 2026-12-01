@@ -60,16 +60,32 @@ def main() -> None:
                     page.wait_for_timeout(250)
                 page.screenshot(path=str(OUT / f"console-{name}-{theme}.png"))
 
-            def dry_run() -> None:
+            def fill(title: str, amount: str, supplier: str) -> None:
                 fields = page.locator(".field")
-                fields.nth(0).locator("input").fill("Servers")
-                fields.nth(1).locator("input").fill("86000")
-                fields.nth(2).locator("select").select_option("S-001")
+                fields.nth(0).locator("input").fill(title)
+                fields.nth(1).locator("input").fill(amount)
+                fields.nth(2).locator("select").select_option(supplier)
+
+            def dry_run() -> None:  # a manager's 40,000 order: the consequence rule and its impact
+                fill("Routers", "40000", "S-002")
                 page.get_by_role("button", name="Dry run").click()
-                page.wait_for_selector(".trace")
+                page.wait_for_selector(".impact")
+
+            def find_a_way() -> None:  # an employee's order from a blacklisted supplier, then "Find a way"
+                fill("Chips", "4800", "S-003")
+                page.get_by_role("button", name="Run", exact=True).click()
+                page.get_by_role("button", name="Find a way").click()
+                page.wait_for_selector(".steps-plan")
+
+            def history() -> None:
+                page.get_by_role("button", name="Show history").click()
+                page.wait_for_selector(".ev")
 
             shot("ontology", "alice", "ontology", height=1180)
-            shot("action", "alice", "actions/submit_purchase_order", dry_run, height=980)
+            shot("action", "bob", "actions/submit_purchase_order", dry_run, height=1080)
+            shot("plan", "alice", "actions/submit_purchase_order", find_a_way, height=1120)
+            shot("graph", "carol", "causal", height=900)
+            shot("history", "carol", "data/PurchaseOrder:PO-0004", history, height=760)
             shot("approvals", "carol", "approvals", height=600)
             shot("data", "alice", "data/Supplier:S-001", height=620)
             shot("audit", "carol", "audit", height=700)

@@ -43,8 +43,9 @@
 - **Rules the model cannot talk its way past:** Rules are deterministic expressions checked by code. With the rules only in its prompt, a model in our benchmark broke one in 43% of episodes, and in every episode where the user pushed; behind nano-onto: 0%.
 - **Approvals, permissions and audit built in:** Multi-role approval with separation of duties, row- and property-level read permissions, and an audit log of every attempt — including the refused ones, with the rule that refused them.
 - **Works with the agents and databases you have:** One MCP server (stdio or HTTP) for Claude Desktop, Claude Code, Cursor, nanobot or your own agent. SQLite by default, PostgreSQL and DuckDB supported, or map the ontology onto your existing tables and leave the data where it is.
+- **Ask what an action would change, and what if:** A causal layer on top of the ontology. Declare values computed from others (a supplier's open exposure, a department's remaining budget) and rules that check an action's *consequences*. Then ask what an action would change, how a refused request could go through, why a value is what it is, and what would have happened under other rules, all simulated in a shadow world that never touches your data.
 - **A console for people, too:** The same engine serves a web console — the ontology drawn out, data as your role may see it, action forms with dry runs, an approvals inbox and the audit log — with no frontend build and no extra dependency.
-- **Small enough to read:** A ~2,500-line core with one dependency (PyYAML); optional modules — read-through, migrations, webhooks, HTTP, the console — add about 900 lines and one HTML page. Run `bash core_lines.sh` to count it yourself.
+- **Small enough to read:** A ~3,200-line core with one dependency (PyYAML); optional modules — the causal layer, read-through, migrations, webhooks, HTTP, the console — add about 1,800 lines and one HTML page. Run `bash core_lines.sh` to count it yourself.
 
 ## Start Here
 
@@ -55,6 +56,7 @@
 | Write an ontology for your own domain | [Ontology reference](./docs/ontology-reference.md) |
 | Give it to Claude Desktop, Claude Code, Cursor or your own agent | [Connect an agent](./docs/agents.md) |
 | Put it in front of a database that already exists | [Read-through](./docs/ontology-reference.md#existing-tables-read-through) |
+| Ask what an action would change, why, and what if | [The causal layer](./docs/causal.md) |
 | Use it in a browser | [Console](./docs/console.md) |
 | Look up a command | [CLI reference](./docs/cli-reference.md) |
 | Know how it works and where its limits are | [Architecture](./docs/architecture.md) |
@@ -230,6 +232,25 @@ One small model on one small domain, 81 episodes per arm — read it as a direct
 
 → [Benchmark: method, numbers, caveats](./benchmark/README.md)
 
+### Ask what would change, why, and what if
+
+Values computed from other values (here, a supplier's open exposure) make the ontology a causal model. A dry run shows an action's impact and checks rules on its consequences; `plan` finds a permitted way past a refusal; `why` traces a value to the actions that set it; `replay` re-runs recorded history under other rules, or without an event, and shows what would have gone differently. Everything is simulated; your data is never touched.
+
+<p align="center">
+  <img src="images/terminal-causal.svg" alt="Terminal: a dry run showing an order's impact on the supplier's exposure, a plan for a refused order, and a replay under a stricter rule" width="900">
+</p>
+
+In the console, a refused action offers *Find a way*, and the causal graph shows what sets, feeds, reads and gates what, checked against the audit log.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/console-graph-dark.png">
+    <img src="images/console-graph-light.png" alt="Console: the causal graph of the procurement ontology, from actions through values and mechanisms to rules" width="100%">
+  </picture>
+</p>
+
+→ [The causal layer](./docs/causal.md) · [Walkthrough, steps 15-19](./docs/walkthrough.md#15-what-would-this-change)
+
 ### Approvals with separation of duties
 
 A dry run shows which rules would fire and why. A request above the thresholds waits for every required role, the requester cannot approve it under any role, and the rules are checked again against current data when the last approval arrives.
@@ -311,6 +332,19 @@ action_types:
 
 Rules are written in a small, safe expression language: parsed with `ast`, whitelisted, interpreted, never `eval`'d. The whole file is checked when it loads — a rule that mentions a property that does not exist, an effect that forgets a required property, or a misspelt key such as `allowed_role:` fails before any agent can call it. Full syntax in the [ontology reference](./docs/ontology-reference.md).
 
+Add a `causal:` block and rules can look at an action's consequences, not just its inputs:
+
+```yaml
+causal:
+  Supplier:
+    open_exposure: {sum: amount, over: supplier, where: "obj.status == 'approved'"}
+
+# in submit_purchase_order's rules:
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000   # the world after this order
+        then: warn
+```
+
 ## Architecture
 
 <p align="center">
@@ -326,6 +360,7 @@ One engine sits behind every surface — MCP over stdio, MCP over HTTP, the CLI 
 
 - **Start:** [Walkthrough](./docs/walkthrough.md) · [中文流程](./docs/walkthrough_cn.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
 - **Model your domain:** [Ontology reference](./docs/ontology-reference.md) · [Read permissions](./docs/ontology-reference.md#read-permissions) · [Read-through](./docs/ontology-reference.md#existing-tables-read-through) · [Webhooks](./docs/ontology-reference.md#webhooks) · [Migrations](./docs/ontology-reference.md#changing-the-ontology)
+- **Ask causal questions:** [The causal layer](./docs/causal.md) · [Mechanisms](./docs/causal.md#mechanisms-computed-values) · [Plans](./docs/causal.md#plans) · [Replay](./docs/causal.md#replay-counterfactual-history) · [Causal graph](./docs/causal.md#the-causal-graph)
 - **Run it:** [Connect an agent](./docs/agents.md) · [Console](./docs/console.md) · [CLI reference](./docs/cli-reference.md)
 - **Understand it:** [Architecture](./docs/architecture.md) · [Benchmark](./benchmark/README.md) · [Changelog](./CHANGELOG.md)
 - **Examples:** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
@@ -339,6 +374,8 @@ One engine sits behind every surface — MCP over stdio, MCP over HTTP, the CLI 
 - [x] MCP over HTTP with per-user tokens
 - [x] Benchmark harness and a first model result
 - [x] Web console for people
+- [x] Hash-chained audit log
+- [x] Causal layer: mechanisms, consequence rules, impact, plans, why, counterfactual replay, causal graph
 - [ ] Benchmark numbers across more models
 - [ ] Row filters pushed down to SQL; composite keys in read-through
 - [ ] OAuth and server-sent events for the HTTP transport

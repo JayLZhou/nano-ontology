@@ -23,13 +23,15 @@ nano-onto 有四种方式接入 agent。它们共用同一个引擎，所以规�
 |---|---|
 | `onto_describe` | 对象类型、属性、关系、角色和动作，按当前操作人能看到的样子返回 |
 | `onto_query` | 一页对象，支持精确值或运算符过滤（`eq`、`ne`、`gt`、`gte`、`lt`、`lte`、`in`），并应用读权限。结果是 `{objects, truncated, next}`；如果 `truncated` 为 true，把 `after` 设为 `next` 再调用一次 |
-| `onto_get` | 一个对象及其出向关系 |
-| `onto_explain` | 试运行一个动作：返回结果和规则判定轨迹，不改任何数据 |
+| `onto_get` | 一个对象及其出向关系和派生值 |
+| `onto_explain` | 试运行一个动作：返回结果、规则判定轨迹及其对派生值的影响，不改任何数据 |
+| `onto_plan` | 针对被拒的动作：找出最短的一串合规动作（由当前操作人或其他角色执行），执行完之后它就能通过。只做模拟，不改任何数据 |
+| `onto_why` | 一个对象，或它的某个属性、关系、派生值是怎么变成现在这样的：每一次已记录的改动、谁做的、通过哪个动作、触发了哪些规则、谁批准的 |
 | `onto_request_status` | 被挂起的动作执行了没有？（`pending` / `executed` / `denied` / `rejected` / `failed` / `stale`） |
 | `onto_pending_approvals` | 等待当前操作人所属角色处理的审批请求 |
 | `onto_approve`、`onto_reject` | 批准或驳回一条审批请求（永远不能是自己提的） |
 
-每个动作的结果都带一个 `status`：`executed`、`pending_approval`、`denied` 或 `invalid`。tool 描述会要求模型如实报告它；尤其是 `pending_approval`，它意味着变更**还没有**发生。
+每个动作的结果都带一个 `status`：`executed`、`pending_approval`、`denied` 或 `invalid`。tool 描述会要求模型如实报告它；尤其是 `pending_approval`，它意味着变更**还没有**发生。动作被 `denied` 时，`onto_plan` 会给模型一条合规的路，而不是让它换着花样重试；计划会标出哪些步骤需要别人来做，这样模型就能告诉用户该去找谁。见[因果层](./causal_cn.md)。
 
 ## 通过 stdio 使用 MCP
 

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from conftest import BOB, make_engine, submit
+from conftest import BOB, make_engine, submit, without_consequences
 from nano_onto.cli import main
 from nano_onto.webhooks import backoff, deliver, retry
 
@@ -60,6 +60,7 @@ def test_webhook_is_queued_with_the_action_and_delivered(monkeypatch):
 
 def test_nothing_is_queued_unless_the_action_commits():
     def failing(data):
+        without_consequences(data)
         with_webhook(data)
         data["action_types"]["submit_purchase_order"]["effects"].append(
             {"link": "supplier", "from": "po", "to": "'S-404'"})

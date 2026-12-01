@@ -85,6 +85,7 @@ def test_unsafe_changes_are_problems_and_nothing_is_applied(engine):
 
 
 def _without_orders(data):
+    del data["causal"]  # its mechanism summarises the orders being removed
     del data["object_types"]["PurchaseOrder"]
     del data["link_types"]["supplier"]
     del data["action_types"]["submit_purchase_order"]
@@ -109,6 +110,8 @@ def test_removed_types_need_an_explicit_drop(engine):
 def test_renamed_type_and_link_keep_their_data(engine):
     def change(data):
         data["object_types"]["Vendor"] = {**data["object_types"].pop("Supplier"), "renamed_from": "Supplier"}
+        data["causal"] = {"Vendor": {**data["causal"]["Supplier"]}}
+        data["causal"]["Vendor"]["open_exposure"] = {**data["causal"]["Vendor"]["open_exposure"], "over": "vendor"}
         data["link_types"]["vendor"] = {**data["link_types"].pop("supplier"), "to": "Vendor",
                                         "renamed_from": "supplier"}
         text = yaml.safe_dump(data["action_types"], allow_unicode=True)
@@ -186,4 +189,4 @@ def test_cli_migrate_and_history(tmp_path, capsys):
     assert main(["query", "Supplier", *common]) == 0
     capsys.readouterr()
     assert main(["history", *common, "--json"]) == 0
-    assert [h["event"] for h in json.loads(capsys.readouterr().out)] == ["initialised", "migrated"]
+    assert [h["event"] for h in json.loads(capsys.readouterr().out)] == ["initialised", "seed", "migrated"]

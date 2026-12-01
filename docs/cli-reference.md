@@ -16,9 +16,13 @@ nano-onto <command> [--schema FILE] [--db DATABASE] [--json] ...
 | `init [--seed FILE]` | Create the database, stamp it with the ontology, optionally load seed data (`{"objects": {Type: [...]}, "links": [{type, from, to}]}`). |
 | `describe [--actor A --role R]` | Types, properties, links, roles and actions. |
 | `query TYPE [--where k=v ...] [--where-json JSON] [--limit N] [--after PK] [--actor A --role R]` | One page of objects, ordered by primary key, with exact (`--where`) or operator (`--where-json '{"amount": {"gt": 50000}}'`) filters. The output is `{objects, truncated, next}`; pass `next` as `--after` for the following page. |
-| `get TYPE ID [--actor A --role R]` | One object and its links. |
-| `explain ACTION -p k=v ... --actor A --role R` | Dry-run an action and print the rule trace. |
+| `get TYPE ID [--actor A --role R]` | One object, its links and its derived values. |
+| `explain ACTION -p k=v ... --actor A --role R` | Dry-run an action and print the rule trace and its impact on derived values. |
 | `run ACTION -p k=v ... --actor A --role R` | Execute an action. `--params-json '{...}'` is an alternative to `-p`. |
+| `plan ACTION -p k=v ... --actor A --role R [--depth N]` | If the action would be refused, the shortest sequence of permitted actions (by you or by other roles) after which it would go through. Simulated; changes nothing. See [The causal layer](./causal.md#plans). |
+| `why TYPE ID [MEMBER] [--actor A --role R]` | Every recorded change to an object, or to one property, link or derived value: who, through which action, which rules fired, who approved, and the value before. For a derived value, its equation and inputs. |
+| `replay [--with FILE] [--without SEQ ...] [--since SEQ] [--all]` | Re-run recorded history under another ontology, or without some audit rows, and list what would have gone differently. The window starts after the last migration unless `--since` says otherwise. |
+| `causal [--format text\|mermaid\|dot\|json]` | The causal graph: what each action sets, what feeds each derived value, what each rule reads and gates, how often each was exercised, and values that changed outside nano-onto. |
 | `pending [--role R]` | Approval requests still waiting (for a role). |
 | `request ID` | One approval request and its status. |
 | `approve ID --actor A --role R [--note TEXT]` | Record an approval; executes the action when it is the last one. |

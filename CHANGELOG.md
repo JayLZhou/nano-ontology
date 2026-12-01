@@ -4,6 +4,34 @@
 
 Thanks to José (#4) and Rudy Celekli (#5–#24) for the first community contributions.
 
+Causal layer ([docs](./docs/causal.md)):
+
+- **Mechanisms.** A top-level `causal:` block declares values computed from other values: `count`, `sum`,
+  `min`, `max` or `avg` over a link (with an optional `where`), or an `expr`. They are computed on read,
+  never stored, appear under `derived` in `get` / `onto_get`, can be read by rules, and work on existing
+  tables. Load-time checks reject cycles, unknown inputs and name clashes, and require `readable_by` on a
+  mechanism that summarises data some role may not read.
+- **Consequence rules.** A rule that reads `after.params.*` or `after.<alias>` is evaluated against the
+  world after the action's effects, simulated in a copy-on-write shadow world. Effects that would fail
+  make the request `invalid` up front instead of holding it for approval.
+- **Impact.** Dry runs (and runs with consequence rules) report how the action moves each mechanism,
+  masked for whoever receives the result; the impact, the rules that fired and the exact changes
+  (with the values they replaced) are stored in the audit row.
+- **`nano-onto plan` / `onto_plan` / "Find a way".** The shortest sequence of permitted actions, by the
+  caller or by other roles, after which a refused action would go through; never invents values.
+- **`nano-onto why` / `onto_why` / object history.** Every recorded change to an object or one of its
+  values, with who, which action, which rules, who requested and who approved; a mechanism's equation and
+  inputs.
+- **`nano-onto replay`.** Re-run recorded history under another ontology (`--with`) or without some
+  events (`--without`), following created objects and approval requests through, and compare. A window
+  that crosses a migration is flagged.
+- **`nano-onto causal` / the console's Causal graph page.** What each action sets, what feeds each
+  mechanism, what each rule reads and gates, checked against the audit log (how often each edge was
+  exercised, actions never run, and drift: values changed outside nano-onto). Text, Mermaid, DOT or JSON.
+- `Engine.fork()` runs the whole engine over a shadow world; nothing it does reaches the database.
+- The procurement example gains `Supplier.open_exposure`, a `supplier_exposure` consequence rule and a
+  `reinstate_supplier` action; the walkthrough gains steps 15–19.
+
 Audit:
 
 - The audit log is a hash chain: every row stores `sha256(previous hash + its content)`. `nano-onto audit

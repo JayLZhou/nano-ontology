@@ -49,7 +49,16 @@ nano-onto console --tokens tokens.yaml --auditor cfo
   </picture>
 </p>
 
-**Data.** Tables of the objects your role may read. Hidden rows are simply absent and hidden values are masked; select a row to follow its links.
+**Causal graph.** The ontology read as a causal model, in four columns: actions, the values they set, the mechanisms those values feed, and the rules that read them and gate actions. Hover a box to follow its edges. Edges never exercised in the audit log are faded, and actions nobody has run are listed underneath. Auditors also see *drift*: values that changed without any recorded action. See [The causal layer](./causal.md#the-causal-graph).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-graph-dark.png">
+    <img src="../images/console-graph-light.png" alt="Console: causal graph" width="100%">
+  </picture>
+</p>
+
+**Data.** Tables of the objects your role may read. Hidden rows are simply absent and hidden values are masked; select a row to follow its links, see its derived values (marked ƒ), and read its *history*: every recorded change, who made it through which action, and who requested and approved it.
 
 <p align="center">
   <picture>
@@ -58,7 +67,21 @@ nano-onto console --tokens tokens.yaml --auditor cfo
   </picture>
 </p>
 
-**Actions.** A form generated from each action's parameters; object references are pickers that list only what you may see. *Dry run* evaluates the rules and shows the trace without changing anything; *Run* does it for real. The result says plainly whether the change happened, is held for approval, or was denied.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-history-dark.png">
+    <img src="../images/console-history-light.png" alt="Console: an object's history" width="100%">
+  </picture>
+</p>
+
+**Actions.** A form generated from each action's parameters; object references are pickers that list only what you may see. *Dry run* evaluates the rules and shows the trace without changing anything; *Run* does it for real. The result says plainly whether the change happened, is held for approval, or was denied, and lists its *impact* on derived values (masked if your role may not read them). When an action is refused, *Find a way* asks for a [plan](./causal.md#plans): the shortest sequence of permitted actions, by you or by other roles, after which it would go through. It is simulated; nothing is changed.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-plan-dark.png">
+    <img src="../images/console-plan-light.png" alt="Console: a refused order and the plan that would get it through" width="100%">
+  </picture>
+</p>
 
 **Approvals.** Requests waiting for your role, with their parameters, the rules that held them and the sign-offs so far; approve or reject with a reason. Your own requests are listed with their status, never in your own inbox.
 
@@ -85,7 +108,8 @@ The console has no powers of its own. Every request goes through the engine as t
 - it shows only what `onto_query` and `onto_get` would show that user;
 - an action is refused, held or executed exactly as it would be for an agent with the same identity;
 - nobody can approve their own request from here either;
-- everything done in the console is in the audit log, including dry runs.
+- everything done in the console is in the audit log, including dry runs;
+- an object's history shows who changed it (only executed changes to an object you can see, with hidden values masked), even to users who may not read the whole audit log.
 
 Things to know before exposing it:
 
@@ -108,5 +132,8 @@ The page uses these endpoints, which you can call yourself with the same `Author
 | `GET /api/approvals` | `inbox` (waiting for your role), `mine` (your requests) |
 | `POST /api/approve` `{request_id, note}` · `POST /api/reject` `{request_id, reason}` | The decision's result |
 | `GET /api/audit` | `scope` (`all` or `own`) and the rows |
+| `GET /api/why?type=T&id=ID[&member=M]` | How an object or one of its values came to be (see `nano-onto why`) |
+| `GET /api/graph` | The causal graph: nodes, edges, actions never executed, and drift (auditors only) |
+| `POST /api/plan` `{action, params}` | A plan for a refused action (see `nano-onto plan`) |
 
 Regenerate the screenshots on this page with `python scripts/console_screenshots.py` (needs Playwright and a Chromium).

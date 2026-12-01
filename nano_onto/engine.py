@@ -69,6 +69,7 @@ class ActionResult:
     created: dict[str, str] = field(default_factory=dict)
     updated: list[str] = field(default_factory=list)
     webhooks: list[str] = field(default_factory=list)
+    impact: list[dict[str, Any]] = field(default_factory=list)  # derived values the action changes (or would)
     dry_run: bool = False
 
     @property
@@ -97,6 +98,11 @@ class ObjectView:
             return self.props[name]
         if name == "id":
             return self.pk
+        mechanism = self._engine.onto.object_types[self.type_name].derived.get(name)
+        if mechanism is not None:
+            from .causal import derive
+
+            return derive(self._engine, self, mechanism)
         link = self._engine.onto.links_from(self.type_name).get(name)
         if link is None:
             return None
@@ -133,6 +139,23 @@ class Engine:
         elif check_version:
             self.check_version()
 
+    def fork(self) -> "Engine":
+        """The same engine over a shadow world: it can do anything, and the database never sees it."""
+        from .causal import ShadowStore
+
+        world = object.__new__(Engine)
+        world.onto, world.store, world._fingerprint = self.onto, ShadowStore(self.store, self.onto), self._fingerprint
+        return world
+
+    @classmethod
+    def over(cls, onto: Ontology, store: Any) -> "Engine":
+        """An engine for ``onto`` over a shadow world, whatever ontology the database itself follows."""
+        world = object.__new__(cls)
+        world.onto, world.store, world._fingerprint = onto, store, onto.fingerprint()
+        store.set_meta("ontology", {"name": onto.name, "version": onto.version,
+                                    "fingerprint": world._fingerprint, "schema": onto.raw})
+        return world
+
     def check_version(self) -> None:
         """Refuse to work if the database follows a different ontology than this engine holds.
 
@@ -161,6 +184,9 @@ class Engine:
         counts: dict[str, int] = {}
         with self.store.transaction():
             self.check_version()
+            last = self.store.audit_log(1)
+            # seeds are not interventions by anyone, but replay has to know when one happened
+            self.store.add_history({"event": "seed", "ontology": self.onto.stamp, "after_seq": last[-1]["seq"] if last else 0})
             for type_name, rows in (seed.get("objects") or {}).items():
                 ot = self._object_type(type_name)
                 for row in rows:
@@ -239,7 +265,16 @@ class Engine:
         for name, lt in self.onto.links_from(ot.name).items():
             target = self.onto.object_types[lt.to_type]
             links[name] = [t for t in self.store.links_from(name, pk) if self._can_see(target, t, actor)]
-        return {"type": ot.name, "id": str(pk), "properties": self._mask(ot, props, actor), "links": links}
+        out = {"type": ot.name, "id": str(pk), "properties": self._mask(ot, props, actor), "links": links}
+        if ot.derived:
+            view = ObjectView(self, ot.name, pk, props)
+            out["derived"] = {name: (view.onto_get(name) if self._may_read(spec, actor) else MASK)
+                              for name, spec in ot.derived.items()}
+        return out
+
+    @staticmethod
+    def _may_read(spec: Any, actor: Actor | None) -> bool:
+        return actor is None or not spec.readable_by or actor.role in spec.readable_by
 
     def can_read(self, ot: ObjectType, actor: Actor | None) -> bool:
         return actor is None or not ot.readable_by or actor.role in ot.readable_by
@@ -324,10 +359,32 @@ class Engine:
             raise ActionError("do not call the engine inside store.transaction(): an action is its own transaction")
 
     def _decide(self, action: ActionType, resolved: dict[str, Any], raw: dict[str, Any], requester: Actor,
-                result: ActionResult, request: dict[str, Any] | None = None) -> None:
-        """Evaluate the rules, then deny, hold for approval or apply the effects."""
+                result: ActionResult, request: dict[str, Any] | None = None, viewer: Actor | None = None) -> None:
+        """Evaluate the rules, then deny, hold for approval or apply the effects.
+
+        Rules that read ``after.*`` (consequence rules) and dry runs simulate the effects in a
+        shadow world first; nothing is written unless the action is really executed. The impact
+        is masked for ``viewer``, who receives the result (the requester, or the last approver).
+        """
+        viewer = viewer or requester
         satisfied = set(request["approved_by"]) if request else set()
-        denies, approvals = self._evaluate_rules(action, resolved, requester, result, satisfied)
+        consequence = [r for r in action.rules if r.after]
+        env = {"params": resolved, "actor": requester.as_env()}
+        denies, approvals = self._evaluate_rules([r for r in action.rules if not r.after], env, requester, result,
+                                                 satisfied)
+        if not denies and (consequence or (result.dry_run and self.onto.derived)):
+            from .causal import simulate
+
+            sim = simulate(self, action, resolved, requester)
+            if sim.error is not None:
+                raise ActionError(f"the effects would fail: {sim.error}")
+            result.impact = [{**i, "before": MASK, "after": MASK} if not self._may_read(
+                self.onto.object_types[i["object"].split(":", 1)[0]].derived[i["value"]], viewer) else i
+                for i in sim.impact]
+            more_denies, more_approvals = self._evaluate_rules(consequence, sim.env, requester, result, satisfied)
+            denies, approvals = denies + more_denies, approvals | more_approvals
+            order = {r.id: i for i, r in enumerate(action.rules)}
+            result.trace.sort(key=lambda entry: order[entry["rule"]])
         if denies:
             result.status = "denied"
             if request:
@@ -403,7 +460,7 @@ class Engine:
                         action.allowed_roles is not None and requester.role not in action.allowed_roles):
                     raise ActionError(f"role {requester.role!r} may no longer run {action.name}")
                 resolved, raw = self._resolve_params(action, req["params"], requester)
-                self._decide(action, resolved, raw, requester, result, {**req, "approved_by": approved})
+                self._decide(action, resolved, raw, requester, result, {**req, "approved_by": approved}, approver)
                 self._audit(result, approver, raw, "approve")
         except _Refused as exc:
             self.store.log(approver.as_env(), "approve", exc.action, "refused",
@@ -460,10 +517,9 @@ class Engine:
         return [r for r in req["required_roles"] if r not in req["approved_by"]]
 
     # --------------------------------------------------------------- internals
-    def _evaluate_rules(self, action, resolved, actor, result, satisfied=frozenset()):
-        env = {"params": resolved, "actor": actor.as_env()}
+    def _evaluate_rules(self, rules, env, actor, result, satisfied=frozenset()):
         denies, approvals = [], set()
-        for rule in action.rules:
+        for rule in rules:
             fired = expr.truthy(rule.when, env)
             entry = {"rule": rule.id, "when": rule.when, "fired": fired, "outcome": None}
             if fired:
@@ -514,8 +570,11 @@ class Engine:
                 resolved[name] = raw[name] = _coerce_prop(spec, value, f"parameter {name}")
         return resolved, raw
 
-    def _apply(self, action: ActionType, resolved, actor: Actor, result: ActionResult) -> None:
+    def _apply(self, action: ActionType, resolved, actor: Actor, result: ActionResult) -> dict[str, Any]:
+        """Run the effects; record each change on ``result._changes`` (the intervention, for the audit log)."""
         env: dict[str, Any] = {"params": resolved, "actor": actor.as_env()}
+        changes: list[dict[str, Any]] = []
+        result._changes = changes  # type: ignore[attr-defined]
         for effect in action.effects:
             if effect.kind == "create":
                 ot = self._object_type(effect.target)
@@ -530,6 +589,7 @@ class Engine:
                 if self.store.exists(ot.name, pk):
                     raise ActionError(f"{ot.name} {pk!r} already exists")
                 self.store.put(ot.name, pk, props)
+                changes.append({"op": "create", "type": ot.name, "pk": str(pk), "set": dict(props)})
                 view = ObjectView(self, ot.name, str(pk), props)
                 if effect.alias:
                     env[effect.alias] = view
@@ -539,10 +599,13 @@ class Engine:
                 if not isinstance(target, ObjectView):
                     raise ActionError(f"update target {effect.target!r} is not an object")
                 ot = self._object_type(target.type_name)
-                changes = self._coerce_props(
+                new = self._coerce_props(
                     ot, {k: _value(v, env) for k, v in effect.values.items()}, partial=True
                 )
-                target.props = self.store.update(ot.name, target.pk, changes)
+                old = self.store.get(ot.name, target.pk) or {}
+                target.props = self.store.update(ot.name, target.pk, new)
+                changes.append({"op": "update", "type": ot.name, "pk": str(target.pk),
+                                "before": {k: old.get(k) for k in new}, "set": dict(new)})
                 for view in (*resolved.values(), *env.values()):
                     if isinstance(view, ObjectView) and view == target:
                         view.props = target.props
@@ -560,12 +623,20 @@ class Engine:
                 src = _pk(expr.evaluate(effect.from_expr, env))  # type: ignore[arg-type]
                 dst = _pk(expr.evaluate(effect.to_expr, env))  # type: ignore[arg-type]
                 if effect.kind == "link":
-                    self._link(lt, src, dst)
+                    src, dst, replaced = self._link(lt, src, dst)
+                    changes.append({"op": "link", "link": lt.name, "from": src, "to": dst, "replaced": replaced})
                 else:
+                    existed = dst in self.store.links_from(lt.name, src)
                     self.store.remove_link(lt.name, src, dst)
+                    if existed:
+                        changes.append({"op": "unlink", "link": lt.name, "from": src, "to": dst})
+        return env
 
-    def _link(self, lt, src: str, dst: str) -> None:
-        """Add a link between existing objects, replacing whatever the cardinality no longer allows."""
+    def _link(self, lt, src: str, dst: str) -> tuple[str, str, list[list[str]]]:
+        """Add a link between existing objects, replacing whatever the cardinality no longer allows.
+
+        Returns the canonical ends and the links it had to remove, so the change can be undone.
+        """
         ends = []
         for pk, type_name in ((src, lt.from_type), (dst, lt.to_type)):
             view = self.view(type_name, pk)
@@ -573,11 +644,15 @@ class Engine:
                 raise ActionError(f"link {lt.name}: {type_name} {pk!r} not found")
             ends.append(view.pk)
         src, dst = ends
+        replaced: list[list[str]] = []
         if lt.single:
+            replaced += [[src, t] for t in self.store.links_from(lt.name, src) if t != dst]
             self.store.remove_link(lt.name, from_pk=src)
         if lt.unique_target:
+            replaced += [[f, dst] for f in self.store.links_to(lt.name, dst) if f != src and [f, dst] not in replaced]
             self.store.remove_link(lt.name, to_pk=dst)
         self.store.add_link(lt.name, src, dst)
+        return src, dst, replaced
 
     def _object_type(self, name: str) -> ObjectType:
         ot = self.onto.object_types.get(name)
@@ -610,7 +685,10 @@ class Engine:
             actor.as_env(), event, result.action, result.status,
             {"params": _jsonable(params), "messages": result.messages,
              "request_id": result.request_id, "created": result.created,
-             "updated": result.updated, "webhooks": result.webhooks, "ontology": self.onto.stamp},
+             "updated": result.updated, "webhooks": result.webhooks, "ontology": self.onto.stamp,
+             "rules": [{"rule": t["rule"], "outcome": t["outcome"]} for t in result.trace if t["fired"]],
+             "changes": getattr(result, "_changes", []) if result.status == "executed" and not result.dry_run else [],
+             **({"impact": result.impact} if result.impact else {})},
         )
 
 

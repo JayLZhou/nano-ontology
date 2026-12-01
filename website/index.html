@@ -20,6 +20,7 @@
       <a href="#why">Why</a>
       <a href="#console">Console</a>
       <a href="#benchmark">Benchmark</a>
+      <a href="#causal">Causal layer</a>
       <a href="#how">How it works</a>
       <a href="docs/walkthrough.html">Docs</a>
       <a href="docs/walkthrough_cn.html" lang="zh">简体中文</a>
@@ -50,7 +51,7 @@
   <div class="stats">
     <div class="stat"><b>43% → 0%</b><span>rule violations, same model, once the rules are enforced instead of prompted</span></div>
     <div class="stat"><b>18 of 18</b><span>pressured requests broke prompt-only rules; none got past nano-onto</span></div>
-    <div class="stat"><b>~2,500 lines</b><span>of core Python, with one dependency (PyYAML)</span></div>
+    <div class="stat"><b>~3,200 lines</b><span>of core Python, with one dependency (PyYAML)</span></div>
     <div class="stat"><b>MCP</b><span>over stdio and HTTP, plus a CLI, a Python API and a console</span></div>
   </div>
 </div>
@@ -148,7 +149,26 @@
   </div>
 </section>
 
-<section class="alt" id="how">
+<section class="alt" id="causal">
+  <div class="wrap">
+    <h2>Ask what an action would change, why, and what if</h2>
+    <p class="kicker">An ontology already says which actions set which values and which rules read them. Add values computed from others, like a supplier's open exposure, and it becomes a causal model of the business. nano-onto answers causal questions with it by running the real engine in a shadow world, so nothing touches your data.</p>
+    <div class="grid3">
+      <div class="card"><h3>Mechanisms</h3><p>Declare values computed from others: sums and counts over links, or expressions. Computed on read, never stored, never stale, and masked like any other value.</p></div>
+      <div class="card"><h3>Consequence rules</h3><p>A rule can read the world <i>after</i> the action: "no order may take the supplier's exposure above 75,000" counts every order, including the one being placed.</p></div>
+      <div class="card"><h3>Impact</h3><p>Every dry run reports how the action would move each computed value, before anything changes.</p></div>
+      <div class="card"><h3>Plans</h3><p>Refused? <code>plan</code> finds the shortest sequence of permitted actions, by you or by other roles, after which the request would go through. It never invents values.</p></div>
+      <div class="card"><h3>Why</h3><p><code>why</code> traces any value to the recorded actions that set it: who, through which action, under which rules, approved by whom.</p></div>
+      <div class="card"><h3>What if</h3><p><code>replay</code> re-runs recorded history under other rules, or without an event, and shows what would have gone differently.</p></div>
+    </div>
+    <div class="figure" style="margin-top:26px">
+      <img loading="lazy" src="images/terminal-causal.svg" alt="Terminal: a dry run with the order's impact on the supplier's exposure, a plan for a refused order, and a replay under a stricter rule">
+    </div>
+    <p class="note">The causal graph (what sets, feeds, reads and gates what, checked against the audit log) is also in the console. <a href="docs/causal.html">The causal layer</a></p>
+  </div>
+</section>
+
+<section id="how">
   <div class="wrap">
     <h2>One engine behind every surface</h2>
     <p class="kicker">MCP over stdio, MCP over HTTP, the console, the CLI and the Python API all go through the same six steps, as one serialized transaction per action. Who is acting is decided by the surface, never by the model.</p>
@@ -159,7 +179,7 @@
   </div>
 </section>
 
-<section id="start">
+<section class="alt" id="start">
   <div class="wrap two">
     <div>
       <h2>Get started</h2>
@@ -183,7 +203,7 @@ nano-onto console --demo alice:employee --demo carol:cfo    # http://127.0.0.1:8
     <div>
       <p class="eyebrow" style="margin:10px 0 14px">Or run the whole flow</p>
 <pre><code>bash examples/walkthrough.sh</code></pre>
-      <p style="color:var(--ink2)">Fourteen steps on a throwaway database: dry runs, approvals, read permissions, the audit log, a reviewed rule change, MCP over stdio and HTTP, a Skill export and the console.</p>
+      <p style="color:var(--ink2)">Nineteen steps on a throwaway database: dry runs, approvals, read permissions, the audit log, a reviewed rule change, MCP over stdio and HTTP, a Skill export, the console, and the causal layer.</p>
       <p class="eyebrow" style="margin:30px 0 14px">Claude Desktop, Cursor</p>
 <pre><code>{ "mcpServers": { "procurement": {
     "command": "nano-onto",
@@ -197,19 +217,20 @@ nano-onto console --demo alice:employee --demo carol:cfo    # http://127.0.0.1:8
   </div>
 </section>
 
-<section class="alt">
+<section>
   <div class="wrap">
     <h2>Documentation</h2>
     <p class="kicker">Everything is also in the repository as Markdown.</p>
     <div class="doclinks">
       <a href="docs/walkthrough.html"><b>Walkthrough</b><span>The complete flow, step by step, with real output</span></a>
       <a href="docs/ontology-reference.html"><b>Ontology reference</b><span>Every key: types, links, actions, rules, permissions, webhooks</span></a>
+      <a href="docs/causal.html"><b>The causal layer</b><span>Mechanisms, consequence rules, impact, plans, why, replay, the causal graph</span></a>
       <a href="docs/agents.html"><b>Connect an agent</b><span>MCP over stdio and HTTP, Skills, Python</span></a>
       <a href="docs/console.html"><b>Console</b><span>The web console for approvers and operators</span></a>
       <a href="docs/cli-reference.html"><b>CLI reference</b><span>Commands, flags, exit codes</span></a>
       <a href="docs/architecture.html"><b>Architecture</b><span>Semantics, guarantees, limits</span></a>
       <a href="docs/benchmark.html"><b>Benchmark</b><span>Method, numbers, how to run your own model</span></a>
-      <a href="docs/walkthrough_cn.html" lang="zh"><b>中文文档</b><span>完整流程、本体参考、接入 agent、控制台、CLI、架构、Benchmark</span></a>
+      <a href="docs/walkthrough_cn.html" lang="zh"><b>中文文档</b><span>完整流程、本体参考、因果层、接入 agent、控制台、CLI、架构、Benchmark</span></a>
     </div>
   </div>
 </section>

@@ -43,8 +43,9 @@
 - **模型说不动的规则：** 规则是确定性的表达式，由代码判定。在我们的基准测试里，规则只写在 prompt 中时，模型在 43% 的轮次里违规，用户一施压就全部违规；用 nano-onto 时是 0%。
 - **审批、权限、审计都内置：** 多角色审批与职责分离、行级和字段级读权限、每一次尝试的审计记录——包括被拦下的尝试，以及是哪条规则拦下的。
 - **接你现有的 agent 和数据库：** 一个 MCP server（stdio 或 HTTP）接 Claude Desktop、Claude Code、Cursor、nanobot 或你自己的 agent。默认 SQLite，支持 PostgreSQL 和 DuckDB，也可以把本体映射到已有的表上，数据留在原处。
+- **问一个动作会改变什么，以及"如果……会怎样"：** 本体之上有一个因果层。声明由其他值计算出来的值（供应商的未结敞口、部门的剩余预算），以及检查动作*后果*的规则；然后就可以问：一个动作会改变什么、被拒的请求怎样才能合规地走通、某个值为什么是现在这样、换一套规则当初会怎样——全部在影子世界里模拟，从不碰你的数据。
 - **也给人一个控制台：** 同一个引擎还提供 Web 控制台——画出来的本体、按你的角色可见的数据、带试运行的动作表单、审批收件箱和审计日志——不需要前端构建，也没有额外依赖。
-- **小到读得完：** 核心约 2500 行，唯一依赖 PyYAML；可选模块（直读已有表、迁移、Webhook、HTTP、控制台）另加约 900 行和一个 HTML 页面。运行 `bash core_lines.sh` 自己数。
+- **小到读得完：** 核心约 3200 行，唯一依赖 PyYAML；可选模块（因果层、直读已有表、迁移、Webhook、HTTP、控制台）另加约 1800 行和一个 HTML 页面。运行 `bash core_lines.sh` 自己数。
 
 ## 从这里开始
 
@@ -55,6 +56,7 @@
 | 给自己的业务写本体 | [本体参考](./docs/ontology-reference_cn.md) |
 | 接到 Claude Desktop、Claude Code、Cursor 或自己的 agent 上 | [接入 agent](./docs/agents_cn.md) |
 | 放在一个已有的数据库前面 | [直读已有表](./docs/ontology-reference_cn.md#直读已有表read-through) |
+| 问一个动作会改变什么、为什么、如果……会怎样 | [因果层](./docs/causal_cn.md) |
 | 在浏览器里用 | [控制台](./docs/console_cn.md) |
 | 查某条命令 | [CLI 参考](./docs/cli-reference_cn.md) |
 | 了解原理和限制 | [架构](./docs/architecture_cn.md) |
@@ -230,6 +232,25 @@ nano-onto console --tokens tokens.yaml --auditor cfo                            
 
 → [Benchmark：方法、数字、注意事项](./benchmark/README_CN.md)
 
+### 会改变什么、为什么、如果……会怎样
+
+由其他值计算出来的值（这里是供应商的未结敞口）让本体成为一个因果模型。试运行会显示动作的影响，并基于它的后果判定规则；`plan` 为被拒的请求找出合规的路；`why` 把一个值追溯到设置它的那些动作；`replay` 换一套规则或去掉某个事件，把记录下来的历史重跑一遍，告诉你哪些事情的结果会不同。全部是模拟，你的数据不会被碰到。
+
+<p align="center">
+  <img src="images/terminal-causal.svg" alt="终端：试运行显示订单对供应商敞口的影响，为被拒订单给出计划，以及在更严规则下的重放" width="900">
+</p>
+
+在控制台里，被拒的动作会提供 *Find a way*；因果图展示什么设置、输入、读取、把关什么，并用审计日志核对。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/console-graph-dark.png">
+    <img src="images/console-graph-light.png" alt="控制台：采购本体的因果图，从动作经过值和机制到规则" width="100%">
+  </picture>
+</p>
+
+→ [因果层](./docs/causal_cn.md) · [完整流程第 15–19 步](./docs/walkthrough_cn.md#15-这会改变什么)
+
 ### 审批与职责分离
 
 试运行会告诉你哪些规则会触发、为什么。超过门槛的请求要等所有必需的角色批准；申请人不管声称什么角色都批不了自己的申请；最后一个审批到达时，规则会按当前数据重新判定一遍。
@@ -311,6 +332,19 @@ action_types:
 
 规则用一个安全的小表达式语言写：用 `ast` 解析、白名单检查、解释执行，从不 `eval`。整个文件在加载时就被检查——规则引用了不存在的属性、效果漏填了必填属性、键名拼错（比如把 `allowed_roles` 写成 `allowed_role`），都会在任何 agent 调用之前报错。完整语法见[本体参考](./docs/ontology-reference_cn.md)。
 
+加一个 `causal:` 块，规则就能看动作的后果，而不只是它的输入：
+
+```yaml
+causal:
+  Supplier:
+    open_exposure: {sum: amount, over: supplier, where: "obj.status == 'approved'"}
+
+# submit_purchase_order 的规则里：
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000   # 这张订单之后的世界
+        then: warn
+```
+
 ## 架构
 
 <p align="center">
@@ -326,6 +360,7 @@ action_types:
 
 - **上手：** [完整流程](./docs/walkthrough_cn.md) · [Walkthrough (English)](./docs/walkthrough.md) · [`examples/walkthrough.sh`](./examples/walkthrough.sh)
 - **为业务建模：** [本体参考](./docs/ontology-reference_cn.md) · [读权限](./docs/ontology-reference_cn.md#读权限) · [直读已有表](./docs/ontology-reference_cn.md#直读已有表read-through) · [Webhook](./docs/ontology-reference_cn.md#webhook) · [迁移](./docs/ontology-reference_cn.md#修改本体)
+- **问因果问题：** [因果层](./docs/causal_cn.md) · [机制](./docs/causal_cn.md#机制计算出来的值) · [计划](./docs/causal_cn.md#计划plan) · [重放](./docs/causal_cn.md#重放反事实历史) · [因果图](./docs/causal_cn.md#因果图)
 - **运行：** [接入 agent](./docs/agents_cn.md) · [控制台](./docs/console_cn.md) · [CLI 参考](./docs/cli-reference_cn.md)
 - **原理：** [架构](./docs/architecture_cn.md) · [Benchmark](./benchmark/README_CN.md) · [更新日志](./CHANGELOG.md)
 - **示例：** [`examples/procurement`](./examples/procurement) · [`examples/erp_readthrough`](./examples/erp_readthrough)
@@ -340,6 +375,8 @@ action_types:
 - [x] HTTP MCP 与按用户的 token
 - [x] Benchmark 框架与第一组模型结果
 - [x] 给人用的 Web 控制台
+- [x] 哈希链审计日志
+- [x] 因果层：机制、后果规则、impact、计划、溯因、反事实重放、因果图
 - [ ] 更多模型的 Benchmark 数字
 - [ ] 行级过滤下推到 SQL；直读支持联合主键
 - [ ] HTTP 传输支持 OAuth 与 SSE

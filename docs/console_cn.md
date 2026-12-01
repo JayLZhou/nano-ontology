@@ -49,7 +49,16 @@ nano-onto console --tokens tokens.yaml --auditor cfo
   </picture>
 </p>
 
-**数据。** 你的角色可以读取的对象，以表格列出。看不到的行直接不出现，看不到的值会被脱敏；选中一行可以沿着它的关系继续查看。
+**因果图。** 把本体当作因果模型来看，分四列：动作、它们设置的值、这些值输入的机制，以及读取这些值并把关动作的规则。鼠标悬停在某个方框上可以追踪它的边。审计日志里从未出现过的边显示为淡色，从没人运行过的动作列在下方。审计角色还能看到 *drift*：没有任何已记录动作却发生了变化的值。见[因果层](./causal_cn.md#因果图)。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-graph-dark.png">
+    <img src="../images/console-graph-light.png" alt="控制台：因果图" width="100%">
+  </picture>
+</p>
+
+**数据。** 你的角色可以读取的对象，以表格列出。看不到的行直接不出现，看不到的值会被脱敏；选中一行可以沿着它的关系继续查看，看到它的派生值（标有 ƒ），并查看它的*历史*：每一次已记录的改动，谁通过哪个动作做的，以及由谁申请、谁批准。
 
 <p align="center">
   <picture>
@@ -58,7 +67,21 @@ nano-onto console --tokens tokens.yaml --auditor cfo
   </picture>
 </p>
 
-**动作。** 根据每个动作的参数生成的表单；对象引用是一个选择器，只列出你能看到的对象。*试运行*（Dry run）会判定规则并显示判定轨迹，不改任何数据；*运行*（Run）则真正执行。结果会明确告诉你：变更已经发生、被挂起等待审批，还是被拒绝了。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-history-dark.png">
+    <img src="../images/console-history-light.png" alt="控制台：一个对象的历史" width="100%">
+  </picture>
+</p>
+
+**动作。** 根据每个动作的参数生成的表单；对象引用是一个选择器，只列出你能看到的对象。*试运行*（Dry run）会判定规则并显示判定轨迹，不改任何数据；*运行*（Run）则真正执行。结果会明确告诉你：变更已经发生、被挂起等待审批，还是被拒绝了，并列出它对派生值的 *impact*（如果你的角色无权读取则脱敏）。动作被拒时，*Find a way* 会请求一个[计划](./causal_cn.md#计划plan)：由你或其他角色执行的最短合规动作序列，执行完之后它就能通过。这只是模拟，什么都不会改。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/console-plan-dark.png">
+    <img src="../images/console-plan-light.png" alt="控制台：一张被拒的订单，以及让它通过的计划" width="100%">
+  </picture>
+</p>
 
 **审批。** 等待你的角色处理的审批请求，附带参数、让它被挂起的规则，以及到目前为止的签字；你可以批准或驳回，并附上理由。你自己提的审批请求会连同状态一起列出，但永远不会出现在你自己的收件箱里。
 
@@ -85,7 +108,8 @@ nano-onto console --tokens tokens.yaml --auditor cfo
 - 它只显示 `onto_query` 和 `onto_get` 会向该用户显示的内容；
 - 一个动作被拒绝、挂起还是执行，和同一身份的 agent 调用时完全一样；
 - 在这里同样没有人能批准自己的审批请求；
-- 在控制台里做的一切都会记入审计日志，包括试运行。
+- 在控制台里做的一切都会记入审计日志，包括试运行；
+- 对象的历史会显示是谁改了它（只包括你能看到的对象上已执行的改动，隐藏的值保持脱敏），即使对无权读取完整审计日志的用户也是如此。
 
 对外暴露之前需要知道的几点：
 
@@ -108,5 +132,8 @@ nano-onto console --tokens tokens.yaml --auditor cfo
 | `GET /api/approvals` | `inbox`（等待你的角色处理的）、`mine`（你自己提的审批请求） |
 | `POST /api/approve` `{request_id, note}` · `POST /api/reject` `{request_id, reason}` | 这次批准或驳回的结果 |
 | `GET /api/audit` | `scope`（`all` 或 `own`）和记录行 |
+| `GET /api/why?type=T&id=ID[&member=M]` | 一个对象或它的某个值是怎么变成现在这样的（同 `nano-onto why`） |
+| `GET /api/graph` | 因果图：节点、边、从未执行过的动作，以及 drift（仅审计角色） |
+| `POST /api/plan` `{action, params}` | 为被拒的动作给出计划（同 `nano-onto plan`） |
 
 用 `python scripts/console_screenshots.py` 重新生成本页的截图（需要 Playwright 和一个 Chromium）。

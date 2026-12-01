@@ -215,6 +215,10 @@ class Store:
         self._set_counter(name, value)
         return value
 
+    def _counter(self, name: str) -> int:
+        rows = self._rows("SELECT value FROM onto_counters WHERE name = ?", (name,))
+        return rows[0]["value"] if rows else 0
+
     def _set_counter(self, name: str, value: int) -> None:
         self._run(
             "INSERT INTO onto_counters (name, value) VALUES (?, ?) "
@@ -410,6 +414,13 @@ class Store:
         if expected_head is not None and expected_head not in hashes:
             problems.append("the recorded head is not in the chain: the log was rewritten or cut back since")
         return {"ok": not problems, "rows": len(rows), "unchained": unchained, "head": head, "problems": problems}
+
+    def audit_rows(self, after_seq: int = 0) -> list[dict[str, Any]]:
+        """Every audit row after ``after_seq``, oldest first."""
+        rows = self._rows("SELECT * FROM onto_audit WHERE seq > ? ORDER BY seq", (after_seq,))
+        for row in rows:
+            row["detail"] = json.loads(row["detail"])
+        return rows
 
     def audit_log(self, limit: int = 50) -> list[dict[str, Any]]:
         rows = self._rows("SELECT * FROM onto_audit ORDER BY seq DESC LIMIT ?", (limit,))

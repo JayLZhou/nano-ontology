@@ -2,7 +2,7 @@
 
 import pytest
 
-from conftest import ALICE, BOB, CAROL, make_engine, raw_schema, submit
+from conftest import ALICE, BOB, CAROL, make_engine, raw_schema, submit, without_consequences
 from nano_onto import ActionError, Actor, Engine, ExprError, Ontology, SchemaError, Store, expr
 
 
@@ -109,6 +109,7 @@ def test_expressions_cannot_build_huge_values():
 
 # ------------------------------------------------------------------- approvals
 def _with_explicit_id(data):
+    without_consequences(data)  # a consequence rule would simulate the effects and fail the request up front
     action = data["action_types"]["submit_purchase_order"]
     action["parameters"]["po_id"] = {"type": "string"}
     action["effects"][0]["set"]["po_id"] = "params.po_id"
@@ -149,6 +150,7 @@ def test_request_status_is_visible_to_those_involved(engine):
 # --------------------------------------------------------------------- effects
 def test_failed_effects_roll_back_everything_and_are_audited():
     def broken(data):  # second effect links to a supplier id that does not exist
+        without_consequences(data)
         data["action_types"]["submit_purchase_order"]["effects"][1]["to"] = "'S-404'"
 
     eng = make_engine(broken)

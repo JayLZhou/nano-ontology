@@ -71,6 +71,11 @@ action_types:
         when: params.supplier.rating == 'C'
         then: warn
         message: This supplier is rated C; expect delivery risk
+      # a consequence rule: it reads the world *after* the order would be placed
+      - id: supplier_exposure
+        when: after.params.supplier.open_exposure > 75000
+        then: warn
+        message: This order takes the supplier's open exposure above 75,000
     effects:
       - create: PurchaseOrder
         as: po
@@ -109,3 +114,28 @@ action_types:
     effects:
       - update: params.supplier
         set: {blacklisted: true}
+
+  reinstate_supplier:
+    label: Reinstate a supplier
+    allowed_roles: [cfo]
+    parameters:
+      supplier: {type: object_ref, object_type: Supplier}
+    rules:
+      - id: only_blacklisted
+        when: not params.supplier.blacklisted
+        then: deny
+        message: This supplier is not blacklisted
+    effects:
+      - update: params.supplier
+        set: {blacklisted: false}
+
+# The causal layer: mechanisms are values computed from other values, never stored or set
+# directly. Rules can read them now (params.*) or as they would be after the action (after.*).
+causal:
+  Supplier:
+    open_exposure:
+      sum: amount
+      over: supplier
+      where: "obj.status == 'approved'"
+      label: Open exposure
+      readable_by: [dept_manager, cfo]   # it adds up orders that employees may not see

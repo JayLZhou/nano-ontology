@@ -26,6 +26,7 @@ REPO = "https://github.com/JayLZhou/nano-ontology"
 PAGES = {
     "walkthrough": ("docs/walkthrough.md", "Walkthrough", "Start"),
     "ontology-reference": ("docs/ontology-reference.md", "Ontology reference", "Model your domain"),
+    "causal": ("docs/causal.md", "The causal layer", "Model your domain"),
     "agents": ("docs/agents.md", "Connect an agent", "Run it"),
     "console": ("docs/console.md", "Console", "Run it"),
     "cli-reference": ("docs/cli-reference.md", "CLI reference", "Run it"),
@@ -34,6 +35,7 @@ PAGES = {
     "changelog": ("CHANGELOG.md", "Changelog", "Understand it"),
     "walkthrough_cn": ("docs/walkthrough_cn.md", "完整流程", "上手"),
     "ontology-reference_cn": ("docs/ontology-reference_cn.md", "本体参考", "为业务建模"),
+    "causal_cn": ("docs/causal_cn.md", "因果层", "为业务建模"),
     "agents_cn": ("docs/agents_cn.md", "接入 agent", "运行"),
     "console_cn": ("docs/console_cn.md", "控制台", "运行"),
     "cli-reference_cn": ("docs/cli-reference_cn.md", "CLI 参考", "运行"),
@@ -70,6 +72,23 @@ def rewrite(target: str, source: Path) -> str:
     return f"{REPO}/{kind}/main/{relative}{hash_}{fragment}"
 
 
+# GitHub draws ```mermaid blocks itself; on the site they are drawn by Mermaid, in the page's colour scheme
+MERMAID = """
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+const nodes = [...document.querySelectorAll("pre > code.language-mermaid")].map((code) => {
+  const div = document.createElement("div");
+  div.className = "mermaid";
+  div.textContent = code.textContent;
+  code.parentElement.replaceWith(div);
+  return div;
+});
+mermaid.run({ nodes });
+</script>"""
+
+
 def render(name: str) -> str:
     source_path, title, _ = PAGES[name]
     source = ROOT / source_path
@@ -85,6 +104,7 @@ def render(name: str) -> str:
         if other.endswith("_cn") == chinese:  # the sidebar lists the pages in this page's language
             groups.setdefault(group, []).append(f'<a href="{other}.html"{" class=on" if other == name else ""}>{escape(label)}</a>')
     nav = "".join(f"<h4>{escape(group)}</h4>{''.join(links)}" for group, links in groups.items())
+    diagrams = MERMAID if "language-mermaid" in body else ""
     return f"""<!doctype html>
 <html lang="{'zh' if name.endswith('_cn') else 'en'}">
 <head>
@@ -104,7 +124,7 @@ def render(name: str) -> str:
   <article class="prose">{body}
     <p style="margin-top:48px;font-size:14px"><a href="{REPO}/blob/main/{source_path}">{'在 GitHub 上编辑此页' if chinese else 'Edit this page on GitHub'}</a></p>
   </article>
-</div>
+</div>{diagrams}
 </body>
 </html>
 """
