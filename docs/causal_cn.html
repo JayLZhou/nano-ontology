@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>因果层 · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough_cn.html">文档</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>上手</h4><a href="walkthrough_cn.html">完整流程</a><h4>为业务建模</h4><a href="ontology-reference_cn.html">本体参考</a><a href="causal_cn.html" class=on>因果层</a><h4>运行</h4><a href="agents_cn.html">接入 agent</a><a href="console_cn.html">控制台</a><a href="cli-reference_cn.html">CLI 参考</a><h4>原理</h4><a href="architecture_cn.html">架构</a><a href="benchmark_cn.html">Benchmark</a></aside>
+  <article class="prose"><p><a href="causal.html">English</a> | <strong>简体中文</strong></p>
+<h1 id="因果层">因果层</h1>
+<p>本体本身就讲了很多因果关系。动作<strong>设置</strong>值；规则<strong>读取</strong>值，并<strong>把关</strong>动作。再补上一样东西——由其他值<strong>计算</strong>出来的值——本体就成了业务的因果模型：每个动作能改什么、每处改动会向下游影响什么、哪些规则会察觉，都一目了然。</p>
+<p>因果层用这个模型回答五个问题，全程不往你的数据库写任何东西：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>命令</th>
+<th>MCP tool</th>
+<th>控制台</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>这个动作会改变什么？</td>
+<td><code>nano-onto explain</code></td>
+<td><code>onto_explain</code></td>
+<td>结果卡片上的 <em>impact</em></td>
+</tr>
+<tr>
+<td>被拒了。有没有合规的办法走通？</td>
+<td><code>nano-onto plan</code></td>
+<td><code>onto_plan</code></td>
+<td>被拒结果上的 <em>Find a way</em></td>
+</tr>
+<tr>
+<td>这个值为什么是现在这样？</td>
+<td><code>nano-onto why</code></td>
+<td><code>onto_why</code></td>
+<td>对象页上的 <em>History</em></td>
+</tr>
+<tr>
+<td>换一套规则，或者没有那件事，会发生什么？</td>
+<td><code>nano-onto replay</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>什么影响什么？</td>
+<td><code>nano-onto causal</code></td>
+<td>—</td>
+<td><em>Causal graph</em> 页面</td>
+</tr>
+</tbody>
+</table>
+<p>下面的内容都在采购示例上运行；<a href="walkthrough_cn.html#15-这会改变什么">完整流程</a>的第 15–19 步跑的就是同样的命令。</p>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#机制计算出来的值">机制：计算出来的值</a></li>
+<li><a href="#后果规则after">后果规则：<code>after.*</code></a></li>
+<li><a href="#影响impact">影响（impact）</a></li>
+<li><a href="#计划plan">计划（plan）</a></li>
+<li><a href="#溯因why">溯因（why）</a></li>
+<li><a href="#重放反事实历史">重放：反事实历史</a></li>
+<li><a href="#因果图">因果图</a></li>
+<li><a href="#原理影子世界">原理：影子世界</a></li>
+<li><a href="#在-python-里使用">在 Python 里使用</a></li>
+<li><a href="#它不是什么">它不是什么</a></li>
+</ol>
+<h2 id="机制计算出来的值">机制：计算出来的值</h2>
+<p>机制是由其他值计算出来的值，在顶层的 <code>causal:</code> 键下按对象类型声明：</p>
+<pre><code class="language-yaml">causal:
+  Supplier:
+    open_exposure:
+      sum: amount                      # 把 PurchaseOrder.amount 加起来……
+      over: supplier                   # ……范围是通过 supplier 关系连到这个供应商的订单……
+      where: &quot;obj.status == 'approved'&quot;  # ……且仍未结清
+      label: Open exposure
+      readable_by: [dept_manager, cfo] # 它汇总了普通员工看不到的订单
+</code></pre>
+<p>机制有两种：</p>
+<table>
+<thead>
+<tr>
+<th>种类</th>
+<th>写法</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>聚合</td>
+<td><code>count: true</code>，或 <code>sum</code>、<code>min</code>、<code>max</code>、<code>avg: &lt;属性&gt;</code>，配合 <code>over: &lt;关系&gt;</code></td>
+<td>对关系另一端的对象做聚合；<code>where</code>（关于 <code>obj</code>，即那一端对象的表达式）用来筛选；只有当一个关系连接同一类型自身时才需要 <code>direction: in \| out</code></td>
+</tr>
+<tr>
+<td>表达式</td>
+<td><code>expr: &lt;表达式&gt;</code></td>
+<td>关于 <code>obj</code>（对象自身）的表达式，可以用它的属性、关系和其他机制</td>
+</tr>
+</tbody>
+</table>
+<p>机制可以层层组合：</p>
+<pre><code class="language-yaml">causal:
+  Department:
+    committed: {sum: amount, over: department, where: &quot;obj.status == 'open'&quot;}
+    remaining: {expr: &quot;obj.budget - obj.committed&quot;, label: Remaining budget}
+</code></pre>
+<p>机制<strong>在读取时计算，从不存储</strong>，所以不会过期，也没有任何途径直接设置它；想改变它，只能通过动作改变它的输入。它们出现在 <code>get</code> 和 <code>onto_get</code> 结果的 <code>derived:</code> 下，规则可以像读属性一样读它们（<code>params.supplier.open_exposure</code>），在<a href="ontology-reference_cn.html#直读已有表read-through">已有表</a>上同样可用。</p>
+<p>加载时会检查：输入必须存在；<code>sum</code> 和 <code>avg</code> 需要数值；名字不能和属性或关系重名；机制之间不能成环；如果一个机制汇总了某些角色无权读取的东西（隐藏的行、脱敏属性、另一个受限的机制），就必须声明 <code>readable_by</code>。没有最后这条检查，一个计数就可能泄露"有多少订单你看不到"。</p>
+<h2 id="后果规则after">后果规则：<code>after.*</code></h2>
+<p>普通规则读的是当下的世界。以 <code>after.</code> 开头的规则读的是<strong>动作的效果执行之后</strong>的世界：</p>
+<pre><code class="language-yaml">- id: supplier_exposure
+  when: after.params.supplier.open_exposure &gt; 75000
+  then: warn
+  message: This order takes the supplier's open exposure above 75,000
+</code></pre>
+<p><code>after.params.*</code> 沿着动作参数进入模拟出来的世界；<code>after.&lt;别名&gt;</code> 读取动作创建的对象（<code>create: PurchaseOrder, as: po</code> 之后就能用 <code>after.po</code>）。后果规则和其他规则一样可以 <code>deny</code>、<code>warn</code> 或 <code>require_approval</code>，并且在最后一个审批到达时，会基于当时的数据再判定一次。</p>
+<p>这是以前写不出来的规则：<em>动作本身没问题，但它的结果有问题。</em> "任何订单都不能让部门超预算" 就是 <code>after.params.department.remaining &lt; 0 → deny</code>，它会把所有订单都算进去，包括一秒钟之前刚建的。</p>
+<p>如果模拟的效果本身就会失败（比如某个效果要连到一个不存在的对象），请求会直接以 <code>invalid</code> 被拒，而不是挂起去等一个永远通不过的审批。</p>
+<h2 id="影响impact">影响（impact）</h2>
+<p>只要动作被模拟（每次 dry run，以及带后果规则的每次真实执行），结果里就会列出它的效果如何改变各个机制：</p>
+<pre><code class="language-console">$ nano-onto explain submit_purchase_order -p title=Routers -p amount=70000 -p supplier=S-001 --actor bob --role dept_manager
+[WAIT] submit_purchase_order: pending_approval (dry run)
+  - needs approval by cfo (CFO): Order exceeds 50,000
+  - warning: This order takes the supplier's open exposure above 75,000
+  impact: Supplier:S-001.open_exposure 8000 -&gt; 78000
+  [ ] no_blacklisted_supplier: params.supplier.blacklisted
+  [ ] positive_amount: params.amount &lt;= 0
+  [x] dept_manager_over_10k: params.amount &gt; 5000 -&gt; approval by dept_manager satisfied
+  [x] cfo_over_50k: params.amount &gt; 50000 -&gt; needs approval by cfo
+  [ ] warn_rating_c: params.supplier.rating == 'C'
+  [x] supplier_exposure: after.params.supplier.open_exposure &gt; 75000 -&gt; warn
+</code></pre>
+<p>impact 遵守 <code>readable_by</code>：普通员工运行同一条命令看到的是 <code>open_exposure '***' -&gt; '***'</code>。打不打码由收到结果的人决定，所以当 Bob 批准 Alice 的请求时，Bob 收到的结果里有具体数字。impact 也会存进审计记录。</p>
+<h2 id="计划plan">计划（plan）</h2>
+<p>动作被拒时，<code>plan</code> 会寻找最短的一串合规动作，执行完之后它就能通过：</p>
+<pre><code class="language-console">$ nano-onto plan submit_purchase_order -p title=Chips -p amount=4800 -p supplier=S-003 --actor alice --role employee
+goal: submit_purchase_order as alice (employee) -- now denied
+  1. someone with role cfo: reinstate_supplier supplier=S-003
+     because it changes Supplier.blacklisted, which rule no_blacklisted_supplier reads
+  2. you: submit_purchase_order
+</code></pre>
+<p>搜索方式：取出触发的规则，找到它们读取的具体值（这里是 <code>Supplier:S-003.blacklisted</code>），再找出效果会写这些值的动作，在影子世界里试执行——提问的用户有权限就由他来，否则由有权限的角色来。每一步自己的规则照样生效，包括审批，计划会把它们列出来。它从不编造取值：只有当一步所需的每个参数都已经能从目标或被修改的对象得知时，才会提出这一步。如果在 <code>--depth</code> 步（默认 3）之内找不到可行的序列，它会说明是哪条规则挡住了目标、为什么没有动作能改变这条规则读取的值。如果提问用户的角色根本无权执行该动作，计划会说明哪些角色可以。</p>
+<p>计划只是建议，里面的任何一步都还没有发生；有人去执行时，每一步都是一个普通动作，照样经过全部检查。</p>
+<h2 id="溯因why">溯因（why）</h2>
+<p><code>why</code> 把一个对象，或者它的某个属性、关系、机制，追溯到使它成为现在这样的那些已记录的动作：</p>
+<pre><code class="language-console">$ nano-onto why Supplier S-002 blacklisted --actor carol --role cfo
+object: Supplier:S-002
+member: blacklisted
+history:
+- seq: 13
+  ts: '2026-12-01T16:26:18+00:00'
+  actor: carol
+  role: cfo
+  event: execute
+  action: blacklist_supplier
+  rules: []
+  change:
+    set:
+      blacklisted: true
+    was:
+      blacklisted: false
+value: true
+</code></pre>
+<p>每一条都是一行审计记录：谁、什么时候、通过哪个动作、触发了哪些规则、（对审批通过的请求）谁批准的，以及确切的改动和被替换掉的旧值。对机制，<code>why</code> 还会给出它的公式，以及它此刻由哪些输入计算而来：</p>
+<pre><code class="language-console">$ nano-onto why Supplier S-001 open_exposure --actor carol --role cfo
+object: Supplier:S-001
+member: open_exposure
+history: []
+value: 2000
+mechanism:
+  equation: sum(amount) over PurchaseOrder --supplier--&gt; Supplier where obj.status == 'approved'
+  label: Open exposure
+  inputs:
+  - object: PurchaseOrder:PO-0003
+    amount: 2000
+</code></pre>
+<p>机制自己没有历史（没有东西会设置它），所以它的 <code>history</code> 为空，要顺着它的输入往下追。读权限照常生效：隐藏的对象查不到；问一个你无权读取的值会被拒绝；改动里的脱敏值保持脱敏；机制的输入里你看不到的那些只计数（<code>hidden_inputs</code>），不列出。在数据库开始把改动记入审计日志之前（旧版本的 nano-onto）做的改动，以及绕过 nano-onto 做的改动，都没有历史条目。</p>
+<h2 id="重放反事实历史">重放：反事实历史</h2>
+<p><code>replay</code> 在一个反事实世界里重新运行已记录的历史，再和实际发生的情况比较。有两种干预：</p>
+<ul>
+<li><strong><code>--with FILE</code></strong>：换一个本体。<em>如果经理审批的门槛一直都是 2,000 呢？</em></li>
+<li><strong><code>--without SEQ</code></strong>：去掉某些事件。<em>如果 Bob 没有签那个请求呢？</em></li>
+</ul>
+<pre><code class="language-console">$ nano-onto replay --with stricter.yaml --since 0
+replayed 14 audit row(s) after #0 under procurement@0.3.0
+note: the window crosses the migration at #10; events before it ran under an earlier ontology and are replayed under procurement@0.3.0 as well
+ *   2 alice      execute  submit_purchase_order    executed          -&gt; pending_approval
+        needs approval by dept_manager (Department manager): Order exceeds 2,000
+1 of 10 event(s) would have gone differently
+  PurchaseOrder:PO-0003: exists only in what happened
+$ nano-onto replay --without 15
+replayed 6 audit row(s) after #10 under procurement@0.2.0, without [15]
+ *  15 bob        approve  submit_purchase_order    executed          -&gt; removed
+1 of 4 event(s) would have gone differently
+  PurchaseOrder:PO-0005: exists only in what happened
+</code></pre>
+<p>工作方式：</p>
+<ol>
+<li><strong>倒带。</strong> 取今天世界的一个影子副本，从最新的改动开始逐条撤销记录下来的改动，退回到窗口起点；在窗口之前创建的审批请求也恢复成当时的状态。</li>
+<li><strong>重跑。</strong> 每一条记录下来的 <code>execute</code>、<code>approve</code> 和 <code>reject</code> 都按顺序重新尝试一遍：同一个人、同样的参数、同一天（所以规则里的 <code>today()</code> 和当时含义相同）。dry run 不重跑，它们本来就没改任何东西。</li>
+<li><strong>跟踪。</strong> 两个世界里的对象互相对应：如果某张订单在反事实里根本没被创建，之后引用它的动作在那里会失败；如果它得到了不同的 id，之后的引用会被换算过去。</li>
+<li><strong>比较。</strong> 结果不同的事件标上 <code>*</code>，最终状态不同的对象逐一列出。</li>
+</ol>
+<p>默认窗口从最后一次迁移之后开始；<code>--since SEQ</code> 可以从任意一行审计记录之后开始。数据库保存了之前每个本体的版本戳，但没有保存其内容，所以跨过迁移的窗口会把其中所有事件都放在同一个本体下重放（你传入的那个，或者当前的），这时 <code>replay</code> 会打印一条提示：迁移之前的差异可能来自那次 schema 变更，而不是你的干预。对于无法还原的窗口，replay 会拒绝执行：窗口内加载过种子数据，或者有已执行的记录写于开始记录改动之前。<code>--all</code> 列出全部事件，<code>--json</code> 输出完整报告。</p>
+<h2 id="因果图">因果图</h2>
+<p><code>nano-onto causal</code> 把整个模型打印成一张图：</p>
+<table>
+<thead>
+<tr>
+<th>边</th>
+<th>从 → 到</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sets</td>
+<td>动作 → 值</td>
+<td>某个效果会写这个属性或关系</td>
+</tr>
+<tr>
+<td>feeds</td>
+<td>值 → 机制</td>
+<td>机制由它计算而来</td>
+</tr>
+<tr>
+<td>read by</td>
+<td>值 → 规则</td>
+<td>规则的条件读取它（后果规则标为 <code>after the action</code>）</td>
+</tr>
+<tr>
+<td>gates</td>
+<td>规则 → 动作</td>
+<td>规则可以拒绝、警告或要求审批该动作</td>
+</tr>
+</tbody>
+</table>
+<p>值包括参数（<code>submit_purchase_order(amount)</code>）和调用者（<code>who is asking</code>）。这张图由本体构建，并用审计日志核对：<code>sets</code> 边带着它实际被执行过的次数，<code>never executed</code> 列出从来没人运行过的动作，<strong>drift</strong> 列出没有任何已记录动作却发生了变化的值——说明有东西绕过 nano-onto 直接写了数据库。控制台里只有审计角色能看到 drift。</p>
+<pre><code class="language-console">$ nano-onto causal
+interventions (action -&gt; value):
+  Submit a purchase order -&gt; PurchaseOrder.title   [seen 3x]
+  ...
+  Blacklist a supplier -&gt; Supplier.blacklisted   [seen 1x]
+  Reinstate a supplier -&gt; Supplier.blacklisted   [seen 0x]
+mechanisms (value -&gt; derived value):
+  link:supplier -&gt; Open exposure
+  PurchaseOrder.amount -&gt; Open exposure
+  PurchaseOrder.status -&gt; Open exposure
+rules read (value -&gt; rule):
+  Supplier.blacklisted -&gt; no_blacklisted_supplier
+  ...
+  Open exposure -&gt; supplier_exposure   [after the action]
+rules gate (rule -&gt; action):
+  no_blacklisted_supplier -&gt; Submit a purchase order   [deny]
+  ...
+never executed: cancel_purchase_order, reinstate_supplier
+</code></pre>
+<p><code>--format mermaid</code> 和 <code>--format dot</code> 用来画图（GitHub 会直接渲染 Markdown 里的 Mermaid），<code>--format json</code> 返回节点和边。下面就是采购示例的模型，即 <code>nano-onto causal --format mermaid</code> 的输出：</p>
+<pre><code class="language-mermaid">flowchart LR
+  n0{{&quot;Open exposure&quot;}}
+  n1([&quot;supplier&quot;])
+  n2(&quot;PurchaseOrder.amount&quot;)
+  n3(&quot;PurchaseOrder.status&quot;)
+  n4[&quot;Submit a purchase order&quot;]
+  n5(&quot;PurchaseOrder.title&quot;)
+  n6(&quot;PurchaseOrder.requester&quot;)
+  n7&gt;&quot;no_blacklisted_supplier&quot;]
+  n8(&quot;Supplier.blacklisted&quot;)
+  n9&gt;&quot;positive_amount&quot;]
+  n10[&quot;submit_purchase_order(amount)&quot;]
+  n11&gt;&quot;dept_manager_over_10k&quot;]
+  n12&gt;&quot;cfo_over_50k&quot;]
+  n13&gt;&quot;warn_rating_c&quot;]
+  n14(&quot;Supplier.rating&quot;)
+  n15&gt;&quot;supplier_exposure&quot;]
+  n16[&quot;Cancel a purchase order&quot;]
+  n17&gt;&quot;only_unpaid&quot;]
+  n18&gt;&quot;only_own_or_cfo&quot;]
+  n19((&quot;who is asking&quot;))
+  n20[&quot;Blacklist a supplier&quot;]
+  n21[&quot;Reinstate a supplier&quot;]
+  n22&gt;&quot;only_blacklisted&quot;]
+  n1 -.-&gt; n0
+  n2 -.-&gt; n0
+  n3 -.-&gt; n0
+  n4 --&gt;|1x| n5
+  n4 --&gt;|1x| n2
+  n4 --&gt;|1x| n6
+  n4 --&gt;|1x| n3
+  n4 --&gt;|1x| n1
+  n7 ==&gt;|deny| n4
+  n8 --&gt; n7
+  n9 ==&gt;|deny| n4
+  n10 --&gt; n9
+  n11 ==&gt;|approval:dept_manager| n4
+  n10 --&gt; n11
+  n12 ==&gt;|approval:cfo| n4
+  n10 --&gt; n12
+  n13 ==&gt;|warn| n4
+  n14 --&gt; n13
+  n15 ==&gt;|warn| n4
+  n0 --&gt;|after| n15
+  n16 --&gt;|never| n3
+  n17 ==&gt;|deny| n16
+  n3 --&gt; n17
+  n18 ==&gt;|deny| n16
+  n19 --&gt; n18
+  n6 --&gt; n18
+  n20 --&gt;|never| n8
+  n21 --&gt;|never| n8
+  n22 ==&gt;|deny| n21
+  n8 --&gt; n22
+  classDef action fill:#e8f0fb,stroke:#2a6fcc
+  class n4,n16,n20,n21 action
+  classDef mechanism fill:#fcf1d2,stroke:#8f6200
+  class n0 mechanism
+  classDef rule fill:#fbe8e8,stroke:#bf2c2c
+  class n7,n9,n11,n12,n13,n15,n17,n18,n22 rule
+</code></pre>
+<p>从左往右读一条路径，回答的是<em>这会影响到什么</em>：拉黑供应商会写 <code>Supplier.blacklisted</code>，<code>no_blacklisted_supplier</code> 读取它，它又可以拒绝 <code>submit_purchase_order</code>。从右往左读，就是 <code>plan</code> 在做的事。</p>
+<h2 id="原理影子世界">原理：影子世界</h2>
+<p>上面每个问题，都是让真正的引擎在一个<strong>影子世界</strong>上运行来回答的。影子世界是数据库之上的一层写时复制：读操作落到数据库，写入、关系、审批请求、审计记录和计数器都留在这一层，用完连同这一层一起丢掉。影子可以嵌套（计划的每一步都在影子的影子里运行），支持带回滚的事务，在 SQLite、PostgreSQL、DuckDB 和已有表上都能用。</p>
+<p>因为运行的就是引擎本身，模拟所强制执行的和真实动作完全一样（角色、参数类型、规则、审批、效果、约束）；明天新加一条规则，明天的模拟就会把它算进去，因果层一行代码都不用改。</p>
+<h2 id="在-python-里使用">在 Python 里使用</h2>
+<pre><code class="language-python">from nano_onto import Actor, Engine, Ontology, Store
+from nano_onto.causal import graph, mermaid, plan, replay, why
+
+engine = Engine(Ontology.load(&quot;examples/procurement/ontology.yaml&quot;), Store(&quot;shop.db&quot;))
+alice = Actor(&quot;alice&quot;, &quot;employee&quot;)
+
+engine.explain(&quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;Routers&quot;, &quot;amount&quot;: 70000, &quot;supplier&quot;: &quot;S-001&quot;}, alice).impact
+plan(engine, &quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;Chips&quot;, &quot;amount&quot;: 4800, &quot;supplier&quot;: &quot;S-003&quot;}, alice)
+why(engine, &quot;Supplier&quot;, &quot;S-002&quot;, &quot;blacklisted&quot;, actor=Actor(&quot;carol&quot;, &quot;cfo&quot;))
+replay(engine, Ontology.load(&quot;stricter.yaml&quot;), since=0)       # 或 replay(engine, without={15})
+print(mermaid(graph(engine)))
+
+sandbox = engine.fork()      # 整个引擎跑在影子世界上：随便试，什么都不会写入
+sandbox.execute(&quot;blacklist_supplier&quot;, {&quot;supplier&quot;: &quot;S-001&quot;}, Actor(&quot;carol&quot;, &quot;cfo&quot;))
+</code></pre>
+<h2 id="它不是什么">它不是什么</h2>
+<ul>
+<li><strong>它不是因果发现。</strong> 这张图是你的本体声明的那张，并用记录下来的事实核对过。它不从数据里推断原因，对本体之外的影响（比如被拉黑的供应商涨价）一无所知。</li>
+<li><strong>重放重跑的是决定，不是人。</strong> 每一次记录下来的尝试都按原样重复。现实中，今天被拒的人明天可能会换个小一点的金额再试；replay 无从得知。</li>
+<li><strong>计划有边界。</strong> 搜索是广度优先的，最多 <code>--depth</code> 步、200 个模拟世界，而且只提出参数已知的步骤。</li>
+<li><strong>机制要花读取的代价。</strong> 每次读取需要它们时，都在 Python 里现算一遍。在 nano-onto 面向的规模上这没问题（见<a href="architecture_cn.html#需要知道的限制">架构</a>），这也是"永不过期"的代价。</li>
+</ul>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/causal_cn.md">在 GitHub 上编辑此页</a></p>
+  </article>
+</div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+const nodes = [...document.querySelectorAll("pre > code.language-mermaid")].map((code) => {
+  const div = document.createElement("div");
+  div.className = "mermaid";
+  div.textContent = code.textContent;
+  code.parentElement.replaceWith(div);
+  return div;
+});
+mermaid.run({ nodes });
+</script>
+</body>
+</html>

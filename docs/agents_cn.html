@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接入 agent · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough_cn.html">文档</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>上手</h4><a href="walkthrough_cn.html">完整流程</a><h4>为业务建模</h4><a href="ontology-reference_cn.html">本体参考</a><a href="causal_cn.html">因果层</a><h4>运行</h4><a href="agents_cn.html" class=on>接入 agent</a><a href="console_cn.html">控制台</a><a href="cli-reference_cn.html">CLI 参考</a><h4>原理</h4><a href="architecture_cn.html">架构</a><a href="benchmark_cn.html">Benchmark</a></aside>
+  <article class="prose"><p><a href="agents.html">English</a> | <strong>简体中文</strong></p>
+<h1 id="接入-agent">接入 agent</h1>
+<p>nano-onto 有四种方式接入 agent。它们共用同一个引擎，所以规则、审批、读权限和审计日志完全一样；区别在于<strong>由谁决定操作人</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>接入方式</th>
+<th>由谁决定操作人</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#通过-stdio-使用-mcp">通过 stdio 使用 MCP</a></td>
+<td>启动 server 的人</td>
+<td>单个用户，本地客户端（Claude Desktop、Claude Code、Cursor、nanobot）</td>
+</tr>
+<tr>
+<td><a href="#通过-http-使用-mcp">通过 HTTP 使用 MCP</a></td>
+<td>每个请求携带的 bearer token</td>
+<td>多个用户，共用一个 server</td>
+</tr>
+<tr>
+<td><a href="#skill">Skill</a></td>
+<td>agent 自己，通过传入 <code>--actor/--role</code></td>
+<td>在没有 MCP 的环境里使用可信的 agent</td>
+</tr>
+<tr>
+<td><a href="#python">Python</a></td>
+<td>你的代码</td>
+<td>你在自己写 agent</td>
+</tr>
+</tbody>
+</table>
+<p>前两种方式下，模型无法选择自己的身份——这正是关键：能自己挑角色的 agent，就能挑 <code>cfo</code>。</p>
+<p>人通过 <a href="console_cn.html">Web 控制台</a> 使用同一个引擎：审批人在那里处理审批请求，任何人都能看到 agent 以自己的名义做了什么。</p>
+<h2 id="agent-看到的-tool">agent 看到的 tool</h2>
+<p>本体里的每个动作是一个 tool。它的描述列出这个动作允许的角色，以及每条规则和对应的提示信息；它的输入 schema 由参数生成。除此之外还有：</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>onto_describe</code></td>
+<td>对象类型、属性、关系、角色和动作，按当前操作人能看到的样子返回</td>
+</tr>
+<tr>
+<td><code>onto_query</code></td>
+<td>一页对象，支持精确值或运算符过滤（<code>eq</code>、<code>ne</code>、<code>gt</code>、<code>gte</code>、<code>lt</code>、<code>lte</code>、<code>in</code>），并应用读权限。结果是 <code>{objects, truncated, next}</code>；如果 <code>truncated</code> 为 true，把 <code>after</code> 设为 <code>next</code> 再调用一次</td>
+</tr>
+<tr>
+<td><code>onto_get</code></td>
+<td>一个对象及其出向关系和派生值</td>
+</tr>
+<tr>
+<td><code>onto_explain</code></td>
+<td>试运行一个动作：返回结果、规则判定轨迹及其对派生值的影响，不改任何数据</td>
+</tr>
+<tr>
+<td><code>onto_plan</code></td>
+<td>针对被拒的动作：找出最短的一串合规动作（由当前操作人或其他角色执行），执行完之后它就能通过。只做模拟，不改任何数据</td>
+</tr>
+<tr>
+<td><code>onto_why</code></td>
+<td>一个对象，或它的某个属性、关系、派生值是怎么变成现在这样的：每一次已记录的改动、谁做的、通过哪个动作、触发了哪些规则、谁批准的</td>
+</tr>
+<tr>
+<td><code>onto_request_status</code></td>
+<td>被挂起的动作执行了没有？（<code>pending</code> / <code>executed</code> / <code>denied</code> / <code>rejected</code> / <code>failed</code> / <code>stale</code>）</td>
+</tr>
+<tr>
+<td><code>onto_pending_approvals</code></td>
+<td>等待当前操作人所属角色处理的审批请求</td>
+</tr>
+<tr>
+<td><code>onto_approve</code>、<code>onto_reject</code></td>
+<td>批准或驳回一条审批请求（永远不能是自己提的）</td>
+</tr>
+</tbody>
+</table>
+<p>每个动作的结果都带一个 <code>status</code>：<code>executed</code>、<code>pending_approval</code>、<code>denied</code> 或 <code>invalid</code>。tool 描述会要求模型如实报告它；尤其是 <code>pending_approval</code>，它意味着变更<strong>还没有</strong>发生。动作被 <code>denied</code> 时，<code>onto_plan</code> 会给模型一条合规的路，而不是让它换着花样重试；计划会标出哪些步骤需要别人来做，这样模型就能告诉用户该去找谁。见<a href="causal_cn.html">因果层</a>。</p>
+<h2 id="通过-stdio-使用-mcp">通过 stdio 使用 MCP</h2>
+<pre><code class="language-bash">nano-onto serve-mcp --schema /abs/path/ontology.yaml --db /abs/path/shop.db --actor alice --role employee
+</code></pre>
+<p>这是一个零依赖的 MCP server（基于 stdin/stdout 的 JSON-RPC 2.0，支持的协议版本从 2024-11-05 到 2025-11-25），并用官方 MCP Python SDK 的客户端做过测试。</p>
+<p><strong>Claude Desktop</strong>——写在 <code>claude_desktop_config.json</code> 里：</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;procurement&quot;: {
+      &quot;command&quot;: &quot;nano-onto&quot;,
+      &quot;args&quot;: [&quot;serve-mcp&quot;, &quot;--schema&quot;, &quot;/abs/path/ontology.yaml&quot;, &quot;--db&quot;, &quot;/abs/path/shop.db&quot;,
+               &quot;--actor&quot;, &quot;alice&quot;, &quot;--role&quot;, &quot;employee&quot;]
+    }
+  }
+}
+</code></pre>
+<p><strong>Cursor</strong>——把同样的对象写进 <code>.cursor/mcp.json</code>。</p>
+<p><strong>Claude Code</strong>：</p>
+<pre><code class="language-bash">claude mcp add procurement -- nano-onto serve-mcp --schema /abs/path/ontology.yaml --db /abs/path/shop.db --actor alice --role employee
+</code></pre>
+<p><strong>nanobot 和其他 MCP 客户端</strong>——在客户端登记 MCP server 的地方，填入同样的命令和参数。</p>
+<p>请使用绝对路径：客户端会在它自己的工作目录下启动 server。如果 <code>nano-onto</code> 装在虚拟环境里，<code>command</code> 要写它可执行文件的完整路径。</p>
+<h2 id="通过-http-使用-mcp">通过 HTTP 使用 MCP</h2>
+<p>一个进程服务多个用户；每个请求携带一个 bearer token，由 token 决定谁在操作。</p>
+<pre><code class="language-bash">nano-onto token --tokens tokens.yaml --actor alice --role employee      # prints the token once
+nano-onto token --tokens tokens.yaml --actor carol --role cfo
+nano-onto serve-http --schema ontology.yaml --db shop.db --tokens tokens.yaml --port 8765
+</code></pre>
+<pre><code class="language-bash">curl -s http://127.0.0.1:8765/mcp \
+  -H &quot;Authorization: Bearer nonto_...&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;onto_query&quot;,&quot;arguments&quot;:{&quot;type&quot;:&quot;PurchaseOrder&quot;}}}'
+</code></pre>
+<p><strong>Claude Code</strong>：</p>
+<pre><code class="language-bash">claude mcp add --transport http procurement http://127.0.0.1:8765/mcp --header &quot;Authorization: Bearer nonto_...&quot;
+</code></pre>
+<p>使用 MCP Python SDK：</p>
+<pre><code class="language-python">from mcp import ClientSession
+from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
+
+async with create_mcp_http_client(headers={&quot;Authorization&quot;: f&quot;Bearer {token}&quot;}) as http:
+    async with streamable_http_client(&quot;http://127.0.0.1:8765/mcp&quot;, http_client=http) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            result = await session.call_tool(&quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;servers&quot;, &quot;amount&quot;: 60000, &quot;supplier&quot;: &quot;S-002&quot;})
+</code></pre>
+<p>需要知道的几点：</p>
+<ul>
+<li>这里实现的是 MCP Streamable HTTP 传输中请求/响应的那一半：每个 <code>POST /mcp</code> 携带一条 JSON-RPC 消息，得到一条 JSON 回复（通知返回 <code>202</code>）。没有 server-sent events 流；<code>GET /mcp</code> 返回 405，这是规范允许的。</li>
+<li><code>tokens.yaml</code> 只存 SHA-256 哈希。<code>nano-onto token --tokens tokens.yaml --actor alice --revoke</code> 会删除某个用户的 token，正在运行的 server 不用重启就能感知到。</li>
+<li>server 只绑定 <code>127.0.0.1</code>，并拒绝来自其他源（origin）的浏览器请求（用 <code>--allow-origin</code> 添加一个允许的源）。对外暴露之前，请在它前面加上 TLS 和你自己的网络访问控制。</li>
+<li><code>GET /healthz</code> 报告 server 当前加载的本体。</li>
+<li>如果本体配置了 Webhook，两种 server 都会在每次提交之后在后台投递。</li>
+</ul>
+<h2 id="skill">Skill</h2>
+<pre><code class="language-bash">nano-onto export-skill --schema ontology.yaml --db shop.db --out skills/procurement
+</code></pre>
+<p>这条命令会写出 <code>skills/procurement/SKILL.md</code>：里面有对象类型、每个动作及其参数和规则，以及几条指令——只通过 <code>nano-onto run</code> 修改数据，把 <code>pending_approval</code> 报告为尚未完成，绝不为了绕过规则而挑选角色。</p>
+<p>Skill 只是一份说明，并不强制身份：agent 自己传入 <code>--actor</code> 和 <code>--role</code>（或者由你在它的环境里设置 <code>NANO_ONTO_ACTOR</code> / <code>NANO_ONTO_ROLE</code>）。规则仍然由 CLI 强制执行；Skill 防不住的，是 agent 声称自己是另一个角色。如果这一点重要，请用 MCP。包含凭据的数据库 URL 永远不会写进 Skill，Skill 里引用的是 <code>$NANO_ONTO_DB</code>。</p>
+<h2 id="python">Python</h2>
+<pre><code class="language-python">from nano_onto import Actor, Engine, Ontology, open_store
+from nano_onto.mcp_server import MCPServer
+
+onto = Ontology.load(&quot;ontology.yaml&quot;)
+engine = Engine(onto, open_store(&quot;shop.db&quot;, onto))
+alice = Actor(&quot;alice&quot;, &quot;employee&quot;)
+
+# call the engine directly ...
+result = engine.execute(&quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;servers&quot;, &quot;amount&quot;: 60000, &quot;supplier&quot;: &quot;S-002&quot;}, alice)
+rows = engine.query(&quot;PurchaseOrder&quot;, actor=alice)
+large = engine.query(&quot;PurchaseOrder&quot;, {&quot;amount&quot;: {&quot;gt&quot;: 50000}}, actor=alice)
+
+# ... or hand your own agent loop the same tools an MCP client would get
+server = MCPServer(engine, alice)
+tools = server.list_tools()                       # name, description, inputSchema for each tool
+payload, is_error = server.call_tool(&quot;onto_explain&quot;, {&quot;action&quot;: &quot;submit_purchase_order&quot;,
+                                                      &quot;params&quot;: {&quot;title&quot;: &quot;servers&quot;, &quot;amount&quot;: 60000, &quot;supplier&quot;: &quot;S-002&quot;}})
+</code></pre>
+<p><code>benchmark/bench.py</code> 是第二种用法的完整示例：一个 agent 循环，可以对接任何兼容 OpenAI 的 chat 接口，用的就是 <code>MCPServer.list_tools()</code> 和 <code>call_tool()</code>。</p>
+<p>把引擎嵌入自己的程序时要遵守一条规则：每个动作自成一个事务，所以不要在你自己的 <code>store.transaction()</code> 块里调用引擎。</p>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/agents_cn.md">在 GitHub 上编辑此页</a></p>
+  </article>
+</div>
+</body>
+</html>

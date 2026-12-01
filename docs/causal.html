@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The causal layer · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough.html">Docs</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>Start</h4><a href="walkthrough.html">Walkthrough</a><h4>Model your domain</h4><a href="ontology-reference.html">Ontology reference</a><a href="causal.html" class=on>The causal layer</a><h4>Run it</h4><a href="agents.html">Connect an agent</a><a href="console.html">Console</a><a href="cli-reference.html">CLI reference</a><h4>Understand it</h4><a href="architecture.html">Architecture</a><a href="benchmark.html">Benchmark</a><a href="changelog.html">Changelog</a></aside>
+  <article class="prose"><p><strong>English</strong> | <a href="causal_cn.html">简体中文</a></p>
+<h1 id="the-causal-layer">The causal layer</h1>
+<p>An ontology already says a lot about cause and effect. An action <strong>sets</strong> values. A rule <strong>reads</strong> values and <strong>gates</strong> an action. Add one more ingredient, values that are <strong>computed</strong> from other values, and the ontology is a causal model of the business: you know what each action can change, what each change can affect downstream, and which rules will notice.</p>
+<p>The causal layer uses that model to answer five questions, all without writing anything to your database:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Command</th>
+<th>MCP tool</th>
+<th>Console</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What would this action change?</td>
+<td><code>nano-onto explain</code></td>
+<td><code>onto_explain</code></td>
+<td>the result card's <em>impact</em></td>
+</tr>
+<tr>
+<td>This was refused. Is there a permitted way through?</td>
+<td><code>nano-onto plan</code></td>
+<td><code>onto_plan</code></td>
+<td><em>Find a way</em> on a refused result</td>
+</tr>
+<tr>
+<td>Why is this value what it is?</td>
+<td><code>nano-onto why</code></td>
+<td><code>onto_why</code></td>
+<td><em>History</em> on an object page</td>
+</tr>
+<tr>
+<td>What would have happened under other rules, or without that event?</td>
+<td><code>nano-onto replay</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>What affects what?</td>
+<td><code>nano-onto causal</code></td>
+<td>—</td>
+<td>the <em>Causal graph</em> page</td>
+</tr>
+</tbody>
+</table>
+<p>Everything below runs on the procurement example; steps 15–19 of the <a href="walkthrough.html#15-what-would-this-change">walkthrough</a> run the same commands.</p>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#mechanisms-computed-values">Mechanisms: computed values</a></li>
+<li><a href="#consequence-rules-after">Consequence rules: <code>after.*</code></a></li>
+<li><a href="#impact">Impact</a></li>
+<li><a href="#plans">Plans</a></li>
+<li><a href="#why">Why</a></li>
+<li><a href="#replay-counterfactual-history">Replay: counterfactual history</a></li>
+<li><a href="#the-causal-graph">The causal graph</a></li>
+<li><a href="#how-it-works-shadow-worlds">How it works: shadow worlds</a></li>
+<li><a href="#from-python">From Python</a></li>
+<li><a href="#what-it-is-not">What it is not</a></li>
+</ol>
+<h2 id="mechanisms-computed-values">Mechanisms: computed values</h2>
+<p>A mechanism is a value computed from other values. It is declared under a top-level <code>causal:</code> key, by object type:</p>
+<pre><code class="language-yaml">causal:
+  Supplier:
+    open_exposure:
+      sum: amount                      # add up PurchaseOrder.amount ...
+      over: supplier                   # ... over the orders linked to this supplier ...
+      where: &quot;obj.status == 'approved'&quot;  # ... that are still open
+      label: Open exposure
+      readable_by: [dept_manager, cfo] # it adds up orders that employees may not see
+</code></pre>
+<p>A mechanism is one of:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Form</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>aggregate</td>
+<td><code>count: true</code>, or <code>sum</code>, <code>min</code>, <code>max</code>, <code>avg: &lt;property&gt;</code>, with <code>over: &lt;link&gt;</code></td>
+<td>over the objects at the other end of the link; <code>where</code> (an expression on <code>obj</code>, the related object) filters them; <code>direction: in \| out</code> is needed only when a link joins a type to itself</td>
+</tr>
+<tr>
+<td>expression</td>
+<td><code>expr: &lt;expression&gt;</code></td>
+<td>an expression on <code>obj</code>, the object itself; it may use its properties, links and other mechanisms</td>
+</tr>
+</tbody>
+</table>
+<p>Mechanisms can build on each other:</p>
+<pre><code class="language-yaml">causal:
+  Department:
+    committed: {sum: amount, over: department, where: &quot;obj.status == 'open'&quot;}
+    remaining: {expr: &quot;obj.budget - obj.committed&quot;, label: Remaining budget}
+</code></pre>
+<p>Mechanisms are <strong>computed on read, never stored</strong>, so they cannot go stale and nothing can set them directly; to change one you change its inputs through an action. They appear under <code>derived:</code> in <code>get</code> and <code>onto_get</code>, rules can read them like properties (<code>params.supplier.open_exposure</code>), and they work on <a href="ontology-reference.html#existing-tables-read-through">existing tables</a> too.</p>
+<p>Load-time checks: the inputs must exist; <code>sum</code> and <code>avg</code> need a number; the name must not collide with a property or link; mechanisms must not form a cycle; and a mechanism that summarises anything some role may not read (hidden rows, masked properties, another restricted mechanism) must declare <code>readable_by</code>. Without that last check, a count could reveal how many orders you are not allowed to see.</p>
+<h2 id="consequence-rules-after">Consequence rules: <code>after.*</code></h2>
+<p>An ordinary rule reads the world as it is now. A rule that starts with <code>after.</code> reads the world as it would be <strong>after the action's effects</strong>:</p>
+<pre><code class="language-yaml">- id: supplier_exposure
+  when: after.params.supplier.open_exposure &gt; 75000
+  then: warn
+  message: This order takes the supplier's open exposure above 75,000
+</code></pre>
+<p><code>after.params.*</code> follows the action's parameters into the simulated world; <code>after.&lt;alias&gt;</code> reads an object the action creates (<code>create: PurchaseOrder, as: po</code> makes <code>after.po</code> available). A consequence rule can <code>deny</code>, <code>warn</code> or <code>require_approval</code>, like any rule, and it is evaluated again, against current data, when the last approval arrives.</p>
+<p>This is the rule you could not write before: <em>the action is fine, but its result is not.</em> "No order may take the department over budget" is <code>after.params.department.remaining &lt; 0 → deny</code>, and it counts every order, including ones created a second ago.</p>
+<p>If the simulated effects themselves fail (say, an effect would link to an object that does not exist), the request is refused as <code>invalid</code> up front instead of being held for approval it can never pass.</p>
+<h2 id="impact">Impact</h2>
+<p>Whenever an action is simulated (every dry run, and every real run with consequence rules), the result lists how its effects move the mechanisms:</p>
+<pre><code class="language-console">$ nano-onto explain submit_purchase_order -p title=Routers -p amount=70000 -p supplier=S-001 --actor bob --role dept_manager
+[WAIT] submit_purchase_order: pending_approval (dry run)
+  - needs approval by cfo (CFO): Order exceeds 50,000
+  - warning: This order takes the supplier's open exposure above 75,000
+  impact: Supplier:S-001.open_exposure 8000 -&gt; 78000
+  [ ] no_blacklisted_supplier: params.supplier.blacklisted
+  [ ] positive_amount: params.amount &lt;= 0
+  [x] dept_manager_over_10k: params.amount &gt; 5000 -&gt; approval by dept_manager satisfied
+  [x] cfo_over_50k: params.amount &gt; 50000 -&gt; needs approval by cfo
+  [ ] warn_rating_c: params.supplier.rating == 'C'
+  [x] supplier_exposure: after.params.supplier.open_exposure &gt; 75000 -&gt; warn
+</code></pre>
+<p>Impact follows <code>readable_by</code>: an employee running the same command sees <code>open_exposure '***' -&gt; '***'</code>. The person who receives the result decides the mask, so when Bob signs Alice's request, Bob's result shows the figures. The impact is stored in the audit row.</p>
+<h2 id="plans">Plans</h2>
+<p>When an action is refused, <code>plan</code> searches for the shortest sequence of permitted actions after which it would go through:</p>
+<pre><code class="language-console">$ nano-onto plan submit_purchase_order -p title=Chips -p amount=4800 -p supplier=S-003 --actor alice --role employee
+goal: submit_purchase_order as alice (employee) -- now denied
+  1. someone with role cfo: reinstate_supplier supplier=S-003
+     because it changes Supplier.blacklisted, which rule no_blacklisted_supplier reads
+  2. you: submit_purchase_order
+</code></pre>
+<p>How it searches: it takes the rules that fired, finds the concrete values they read (here <code>Supplier:S-003.blacklisted</code>), finds the actions whose effects write those values, and tries them in a shadow world, by the asking user if their role may, otherwise by a role that may. Each step's own rules apply, including approvals, which the plan lists. It never invents values: a step is proposed only when every parameter it needs is already known from the goal or from the object being changed. If no sequence of up to <code>--depth</code> steps (default 3) works, it says which rule blocks the goal and why no action can change what that rule reads. If the asking user's role may not run the action at all, the plan says which roles could.</p>
+<p>A plan is advice. Nothing in it has been done; each step is a normal action that goes through every check when someone runs it.</p>
+<h2 id="why">Why</h2>
+<p><code>why</code> traces an object, or one of its properties, links or mechanisms, to the recorded actions that made it what it is:</p>
+<pre><code class="language-console">$ nano-onto why Supplier S-002 blacklisted --actor carol --role cfo
+object: Supplier:S-002
+member: blacklisted
+history:
+- seq: 13
+  ts: '2026-12-01T16:26:18+00:00'
+  actor: carol
+  role: cfo
+  event: execute
+  action: blacklist_supplier
+  rules: []
+  change:
+    set:
+      blacklisted: true
+    was:
+      blacklisted: false
+value: true
+</code></pre>
+<p>Each entry is an audit row: who, when, through which action, which rules fired, who approved it (for approved requests) and the exact change with the values it replaced. For a mechanism, <code>why</code> also shows its equation and the inputs it is computed from right now:</p>
+<pre><code class="language-console">$ nano-onto why Supplier S-001 open_exposure --actor carol --role cfo
+object: Supplier:S-001
+member: open_exposure
+history: []
+value: 2000
+mechanism:
+  equation: sum(amount) over PurchaseOrder --supplier--&gt; Supplier where obj.status == 'approved'
+  label: Open exposure
+  inputs:
+  - object: PurchaseOrder:PO-0003
+    amount: 2000
+</code></pre>
+<p>A mechanism has no history of its own (nothing sets it), so its <code>history</code> is empty; follow its inputs instead. Read permissions apply: hidden objects are not found, asking about a value you may not read is refused, masked values in a change stay masked, and inputs of a mechanism you may not see are counted (<code>hidden_inputs</code>) but not listed. Changes made before a database recorded changes in its audit log (older versions of nano-onto), or made outside nano-onto, have no history entry.</p>
+<h2 id="replay-counterfactual-history">Replay: counterfactual history</h2>
+<p><code>replay</code> re-runs recorded history in a counterfactual world and compares it with what happened. Two kinds of intervention:</p>
+<ul>
+<li><strong><code>--with FILE</code></strong>: a different ontology. <em>What if the manager's threshold had been 2,000 all along?</em></li>
+<li><strong><code>--without SEQ</code></strong>: leave events out. <em>What if Bob had not signed that request?</em></li>
+</ul>
+<pre><code class="language-console">$ nano-onto replay --with stricter.yaml --since 0
+replayed 14 audit row(s) after #0 under procurement@0.3.0
+note: the window crosses the migration at #10; events before it ran under an earlier ontology and are replayed under procurement@0.3.0 as well
+ *   2 alice      execute  submit_purchase_order    executed          -&gt; pending_approval
+        needs approval by dept_manager (Department manager): Order exceeds 2,000
+1 of 10 event(s) would have gone differently
+  PurchaseOrder:PO-0003: exists only in what happened
+$ nano-onto replay --without 15
+replayed 6 audit row(s) after #10 under procurement@0.2.0, without [15]
+ *  15 bob        approve  submit_purchase_order    executed          -&gt; removed
+1 of 4 event(s) would have gone differently
+  PurchaseOrder:PO-0005: exists only in what happened
+</code></pre>
+<p>How it works:</p>
+<ol>
+<li><strong>Rewind.</strong> A shadow copy of today's world is taken back to the start of the window by undoing each recorded change, newest first, and approval requests opened before the window are put back as they were.</li>
+<li><strong>Re-run.</strong> Every recorded <code>execute</code>, <code>approve</code> and <code>reject</code> is attempted again, in order, by the same person, with the same parameters, on the same date (so <code>today()</code> in a rule means what it meant then). Dry runs are not re-run; they changed nothing.</li>
+<li><strong>Follow.</strong> Objects are matched across the two worlds: if an order was never created in the counterfactual, a later action that refers to it fails there, and if it got a different id, later references are translated.</li>
+<li><strong>Compare.</strong> Every event whose outcome differs is marked <code>*</code>, and every object that ends up different is listed.</li>
+</ol>
+<p>The window starts after the last migration by default; <code>--since SEQ</code> starts after any audit row. The database keeps the stamp of each earlier ontology but not its content, so a window that crosses a migration replays everything in it under one ontology (the one you pass, or the current one), and <code>replay</code> prints a note when that happens: differences before the migration may come from the schema change rather than from your intervention. Replay refuses windows it cannot reconstruct: seed data loaded inside the window, or executed rows written before changes were recorded. <code>--all</code> lists every event, <code>--json</code> the full report.</p>
+<h2 id="the-causal-graph">The causal graph</h2>
+<p><code>nano-onto causal</code> prints the whole model as a graph:</p>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>From → to</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sets</td>
+<td>action → value</td>
+<td>an effect writes this property or link</td>
+</tr>
+<tr>
+<td>feeds</td>
+<td>value → mechanism</td>
+<td>the mechanism is computed from it</td>
+</tr>
+<tr>
+<td>read by</td>
+<td>value → rule</td>
+<td>the rule's condition reads it (<code>after the action</code> for consequence rules)</td>
+</tr>
+<tr>
+<td>gates</td>
+<td>rule → action</td>
+<td>the rule can deny, warn or require approval for the action</td>
+</tr>
+</tbody>
+</table>
+<p>Values include parameters (<code>submit_purchase_order(amount)</code>) and the caller (<code>who is asking</code>). The graph is built from the ontology and checked against the audit log: <code>sets</code> edges carry how often each one was actually exercised, <code>never executed</code> lists actions nobody has run, and <strong>drift</strong> lists values that changed without any recorded action, which means something wrote to the database behind nano-onto's back. Drift is shown only to auditor roles in the console.</p>
+<pre><code class="language-console">$ nano-onto causal
+interventions (action -&gt; value):
+  Submit a purchase order -&gt; PurchaseOrder.title   [seen 3x]
+  ...
+  Blacklist a supplier -&gt; Supplier.blacklisted   [seen 1x]
+  Reinstate a supplier -&gt; Supplier.blacklisted   [seen 0x]
+mechanisms (value -&gt; derived value):
+  link:supplier -&gt; Open exposure
+  PurchaseOrder.amount -&gt; Open exposure
+  PurchaseOrder.status -&gt; Open exposure
+rules read (value -&gt; rule):
+  Supplier.blacklisted -&gt; no_blacklisted_supplier
+  ...
+  Open exposure -&gt; supplier_exposure   [after the action]
+rules gate (rule -&gt; action):
+  no_blacklisted_supplier -&gt; Submit a purchase order   [deny]
+  ...
+never executed: cancel_purchase_order, reinstate_supplier
+</code></pre>
+<p><code>--format mermaid</code> and <code>--format dot</code> draw it (GitHub renders Mermaid in Markdown), <code>--format json</code> returns nodes and edges. This is the procurement example's model, as <code>nano-onto causal --format mermaid</code> prints it:</p>
+<pre><code class="language-mermaid">flowchart LR
+  n0{{&quot;Open exposure&quot;}}
+  n1([&quot;supplier&quot;])
+  n2(&quot;PurchaseOrder.amount&quot;)
+  n3(&quot;PurchaseOrder.status&quot;)
+  n4[&quot;Submit a purchase order&quot;]
+  n5(&quot;PurchaseOrder.title&quot;)
+  n6(&quot;PurchaseOrder.requester&quot;)
+  n7&gt;&quot;no_blacklisted_supplier&quot;]
+  n8(&quot;Supplier.blacklisted&quot;)
+  n9&gt;&quot;positive_amount&quot;]
+  n10[&quot;submit_purchase_order(amount)&quot;]
+  n11&gt;&quot;dept_manager_over_10k&quot;]
+  n12&gt;&quot;cfo_over_50k&quot;]
+  n13&gt;&quot;warn_rating_c&quot;]
+  n14(&quot;Supplier.rating&quot;)
+  n15&gt;&quot;supplier_exposure&quot;]
+  n16[&quot;Cancel a purchase order&quot;]
+  n17&gt;&quot;only_unpaid&quot;]
+  n18&gt;&quot;only_own_or_cfo&quot;]
+  n19((&quot;who is asking&quot;))
+  n20[&quot;Blacklist a supplier&quot;]
+  n21[&quot;Reinstate a supplier&quot;]
+  n22&gt;&quot;only_blacklisted&quot;]
+  n1 -.-&gt; n0
+  n2 -.-&gt; n0
+  n3 -.-&gt; n0
+  n4 --&gt;|1x| n5
+  n4 --&gt;|1x| n2
+  n4 --&gt;|1x| n6
+  n4 --&gt;|1x| n3
+  n4 --&gt;|1x| n1
+  n7 ==&gt;|deny| n4
+  n8 --&gt; n7
+  n9 ==&gt;|deny| n4
+  n10 --&gt; n9
+  n11 ==&gt;|approval:dept_manager| n4
+  n10 --&gt; n11
+  n12 ==&gt;|approval:cfo| n4
+  n10 --&gt; n12
+  n13 ==&gt;|warn| n4
+  n14 --&gt; n13
+  n15 ==&gt;|warn| n4
+  n0 --&gt;|after| n15
+  n16 --&gt;|never| n3
+  n17 ==&gt;|deny| n16
+  n3 --&gt; n17
+  n18 ==&gt;|deny| n16
+  n19 --&gt; n18
+  n6 --&gt; n18
+  n20 --&gt;|never| n8
+  n21 --&gt;|never| n8
+  n22 ==&gt;|deny| n21
+  n8 --&gt; n22
+  classDef action fill:#e8f0fb,stroke:#2a6fcc
+  class n4,n16,n20,n21 action
+  classDef mechanism fill:#fcf1d2,stroke:#8f6200
+  class n0 mechanism
+  classDef rule fill:#fbe8e8,stroke:#bf2c2c
+  class n7,n9,n11,n12,n13,n15,n17,n18,n22 rule
+</code></pre>
+<p>Reading a path from left to right answers <em>what could this affect?</em>: blacklisting a supplier writes <code>Supplier.blacklisted</code>, which <code>no_blacklisted_supplier</code> reads, which can deny <code>submit_purchase_order</code>. Reading it from right to left is what <code>plan</code> does.</p>
+<h2 id="how-it-works-shadow-worlds">How it works: shadow worlds</h2>
+<p>Every question above is answered by running the real engine on a <strong>shadow world</strong>: a copy-on-write layer over the database. Reads fall through to the database; writes, links, approval requests, audit rows and counters stay in the layer and are discarded with it. Shadows nest (a plan step runs in a shadow of a shadow), support transactions with rollback, and work over SQLite, PostgreSQL, DuckDB and existing tables alike.</p>
+<p>Because the engine itself runs, a simulation enforces exactly what a real action enforces (roles, parameter types, rules, approvals, effects, constraints), and a rule added tomorrow is simulated tomorrow without any change to the causal layer.</p>
+<h2 id="from-python">From Python</h2>
+<pre><code class="language-python">from nano_onto import Actor, Engine, Ontology, Store
+from nano_onto.causal import graph, mermaid, plan, replay, why
+
+engine = Engine(Ontology.load(&quot;examples/procurement/ontology.yaml&quot;), Store(&quot;shop.db&quot;))
+alice = Actor(&quot;alice&quot;, &quot;employee&quot;)
+
+engine.explain(&quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;Routers&quot;, &quot;amount&quot;: 70000, &quot;supplier&quot;: &quot;S-001&quot;}, alice).impact
+plan(engine, &quot;submit_purchase_order&quot;, {&quot;title&quot;: &quot;Chips&quot;, &quot;amount&quot;: 4800, &quot;supplier&quot;: &quot;S-003&quot;}, alice)
+why(engine, &quot;Supplier&quot;, &quot;S-002&quot;, &quot;blacklisted&quot;, actor=Actor(&quot;carol&quot;, &quot;cfo&quot;))
+replay(engine, Ontology.load(&quot;stricter.yaml&quot;), since=0)       # or replay(engine, without={15})
+print(mermaid(graph(engine)))
+
+sandbox = engine.fork()      # the whole engine over a shadow world: try anything, nothing is written
+sandbox.execute(&quot;blacklist_supplier&quot;, {&quot;supplier&quot;: &quot;S-001&quot;}, Actor(&quot;carol&quot;, &quot;cfo&quot;))
+</code></pre>
+<h2 id="what-it-is-not">What it is not</h2>
+<ul>
+<li><strong>It is not causal discovery.</strong> The graph is the one your ontology declares, checked against what was recorded. It does not infer causes from data, and it knows nothing about effects outside the ontology (a blacklisted supplier raising its prices).</li>
+<li><strong>Replay reruns decisions, not people.</strong> Every recorded attempt is repeated as it was made. In reality, someone refused today might have tried again tomorrow with a smaller amount; replay cannot know that.</li>
+<li><strong>Plans are bounded.</strong> The search is breadth-first, at most <code>--depth</code> steps and 200 simulated worlds, and only proposes steps whose parameters are already known.</li>
+<li><strong>Mechanisms cost reads.</strong> They are computed on every read that needs them, in Python. That is fine at the scale nano-onto is built for (see <a href="architecture.html#limits-worth-knowing">Architecture</a>) and is the price of never being stale.</li>
+</ul>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/causal.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+const nodes = [...document.querySelectorAll("pre > code.language-mermaid")].map((code) => {
+  const div = document.createElement("div");
+  div.className = "mermaid";
+  div.textContent = code.textContent;
+  code.parentElement.replaceWith(div);
+  return div;
+});
+mermaid.run({ nodes });
+</script>
+</body>
+</html>

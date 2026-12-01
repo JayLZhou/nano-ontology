@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI reference · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough.html">Docs</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>Start</h4><a href="walkthrough.html">Walkthrough</a><h4>Model your domain</h4><a href="ontology-reference.html">Ontology reference</a><a href="causal.html">The causal layer</a><h4>Run it</h4><a href="agents.html">Connect an agent</a><a href="console.html">Console</a><a href="cli-reference.html" class=on>CLI reference</a><h4>Understand it</h4><a href="architecture.html">Architecture</a><a href="benchmark.html">Benchmark</a><a href="changelog.html">Changelog</a></aside>
+  <article class="prose"><p><strong>English</strong> | <a href="cli-reference_cn.html">简体中文</a></p>
+<h1 id="cli-reference">CLI reference</h1>
+<pre><code>nano-onto &lt;command&gt; [--schema FILE] [--db DATABASE] [--json] ...
+</code></pre>
+<p><code>--schema</code> defaults to <code>$NANO_ONTO_SCHEMA</code>, then <code>ontology.yaml</code>. <code>--db</code> defaults to <code>$NANO_ONTO_DB</code>, then <code>nano_onto.db</code>; it takes a SQLite file, <code>postgresql://user:pass@host/db</code>, <code>duckdb://file.duckdb</code>, or a <code>*.lbdb</code> / <code>ladybug://</code> LadybugDB graph path (SQLite sibling holds the OLTP data). <code>--graph-db</code> (default <code>$NANO_ONTO_GRAPH</code>) attaches a LadybugDB graph replica to any <code>--db</code>: SQLite stays the system of record while link reads and graph queries are served from LadybugDB. <code>--actor</code> and <code>--role</code> default to <code>$NANO_ONTO_ACTOR</code> and <code>$NANO_ONTO_ROLE</code>. <code>--json</code> prints machine-readable output.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code></td>
+<td>Check an ontology file. Needs no database.</td>
+</tr>
+<tr>
+<td><code>init [--seed FILE]</code></td>
+<td>Create the database, stamp it with the ontology, optionally load seed data (<code>{"objects": {Type: [...]}, "links": [{type, from, to}]}</code>).</td>
+</tr>
+<tr>
+<td><code>describe [--actor A --role R]</code></td>
+<td>Types, properties, links, roles and actions.</td>
+</tr>
+<tr>
+<td><code>query TYPE [--where k=v ...] [--where-json JSON] [--limit N] [--after PK] [--actor A --role R]</code></td>
+<td>One page of objects, ordered by primary key, with exact (<code>--where</code>) or operator (<code>--where-json '{"amount": {"gt": 50000}}'</code>) filters. The output is <code>{objects, truncated, next}</code>; pass <code>next</code> as <code>--after</code> for the following page.</td>
+</tr>
+<tr>
+<td><code>get TYPE ID [--actor A --role R]</code></td>
+<td>One object, its links and its derived values.</td>
+</tr>
+<tr>
+<td><code>explain ACTION -p k=v ... --actor A --role R</code></td>
+<td>Dry-run an action and print the rule trace and its impact on derived values.</td>
+</tr>
+<tr>
+<td><code>run ACTION -p k=v ... --actor A --role R</code></td>
+<td>Execute an action. <code>--params-json '{...}'</code> is an alternative to <code>-p</code>.</td>
+</tr>
+<tr>
+<td><code>plan ACTION -p k=v ... --actor A --role R [--depth N]</code></td>
+<td>If the action would be refused, the shortest sequence of permitted actions (by you or by other roles) after which it would go through. Simulated; changes nothing. See <a href="causal.html#plans">The causal layer</a>.</td>
+</tr>
+<tr>
+<td><code>why TYPE ID [MEMBER] [--actor A --role R]</code></td>
+<td>Every recorded change to an object, or to one property, link or derived value: who, through which action, which rules fired, who approved, and the value before. For a derived value, its equation and inputs.</td>
+</tr>
+<tr>
+<td><code>replay [--with FILE] [--without SEQ ...] [--since SEQ] [--all]</code></td>
+<td>Re-run recorded history under another ontology, or without some audit rows, and list what would have gone differently. The window starts after the last migration unless <code>--since</code> says otherwise.</td>
+</tr>
+<tr>
+<td><code>causal [--format text\|mermaid\|dot\|json]</code></td>
+<td>The causal graph: what each action sets, what feeds each derived value, what each rule reads and gates, how often each was exercised, and values that changed outside nano-onto.</td>
+</tr>
+<tr>
+<td><code>pending [--role R]</code></td>
+<td>Approval requests still waiting (for a role).</td>
+</tr>
+<tr>
+<td><code>request ID</code></td>
+<td>One approval request and its status.</td>
+</tr>
+<tr>
+<td><code>approve ID --actor A --role R [--note TEXT]</code></td>
+<td>Record an approval; executes the action when it is the last one.</td>
+</tr>
+<tr>
+<td><code>reject ID --actor A --role R [--note TEXT]</code></td>
+<td>Close a request as rejected.</td>
+</tr>
+<tr>
+<td><code>audit [--limit N] [--verbose]</code></td>
+<td>The audit log, one line per attempt; <code>--verbose</code> / <code>--json</code> add parameters and messages.</td>
+</tr>
+<tr>
+<td><code>audit --verify [--expect-head HASH]</code></td>
+<td>Check the audit log's hash chain and print its head. Exit code 1 if a row was edited, reordered or deleted, or if <code>HASH</code> (a head recorded earlier) is no longer in the chain.</td>
+</tr>
+<tr>
+<td><code>migrate [--dry-run] [--drop-removed] [--by NAME]</code></td>
+<td>Review and apply a changed ontology.</td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>Every ontology version this database has followed.</td>
+</tr>
+<tr>
+<td><code>deliver [--watch SECONDS]</code></td>
+<td>Send queued webhooks that are due.</td>
+</tr>
+<tr>
+<td><code>outbox [--status pending\|delivered\|dead] [--retry ID]</code></td>
+<td>List webhook deliveries; re-queue a dead one.</td>
+</tr>
+<tr>
+<td><code>serve-mcp --actor A --role R</code></td>
+<td>MCP server on stdin/stdout, as one fixed actor.</td>
+</tr>
+<tr>
+<td><code>serve-http --tokens FILE [--host H] [--port P] [--allow-origin O]</code></td>
+<td>MCP server over HTTP; each bearer token is one actor.</td>
+</tr>
+<tr>
+<td><code>console (--tokens FILE \| --demo USER:ROLE ...) [--auditor ROLE] [--host H] [--port P]</code></td>
+<td>Web console for people. With <code>--tokens</code> each bearer token is one user; <code>--demo</code> users need no sign-in and only work on localhost. <code>--auditor</code> roles may read the whole audit log.</td>
+</tr>
+<tr>
+<td><code>token --tokens FILE --actor A [--role R] [--revoke]</code></td>
+<td>Issue a token (printed once) or revoke an actor's tokens. Used by <code>serve-http</code> and <code>console</code>.</td>
+</tr>
+<tr>
+<td><code>export-skill [--out DIR]</code></td>
+<td>Write a <code>SKILL.md</code> for Skills-capable agents.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading-as-someone">Reading as someone</h2>
+<p><code>describe</code>, <code>query</code> and <code>get</code> show everything when run without <code>--actor/--role</code>: that is the operator's view. With both flags they show what that actor may see -- hidden rows are left out and hidden properties print as <code>***</code>.</p>
+<h2 id="query-filters">Query filters</h2>
+<p>Exact values keep the existing syntax, such as <code>--where status=approved</code>.
+Use <code>--where-json</code> for comparison or membership conditions.</p>
+<pre><code class="language-bash">nano-onto query PurchaseOrder --where-json '{&quot;amount&quot;:{&quot;gte&quot;:10000,&quot;lt&quot;:50000},&quot;status&quot;:{&quot;in&quot;:[&quot;approved&quot;,&quot;paid&quot;]}}'
+</code></pre>
+<p>The operator names are <code>eq</code>, <code>ne</code>, <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code> and <code>in</code>.
+Conditions on one property, and conditions across properties, are combined with AND.
+Operands are coerced to the property's declared type, just like exact values.
+An <code>in</code> operand must be a list. An empty list matches no rows.
+Ordering is available for number, integer, string and date properties.
+A null stored value fails ordering conditions; use <code>eq: null</code>, <code>ne: null</code>
+or an <code>in</code> list containing null for explicit null matching.
+Ordering against a null operand and ordering booleans are refused.</p>
+<p><code>--where</code> takes precedence for a property also supplied by <code>--where-json</code>.
+Hidden properties cannot be used by any operator, and hidden rows are omitted.
+The limit is applied after conditions and row visibility are checked. Comparison
+and membership conditions currently run in the engine after exact SQL filtering.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The command worked. For <code>run</code> / <code>approve</code>: the action was <code>executed</code> or is <code>pending_approval</code>; for <code>reject</code>: rejected.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Not found (<code>get</code>, <code>request</code>), an invalid ontology, a migration with problems, or an audit log that fails <code>--verify</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The action was <code>denied</code> or <code>invalid</code>, an approval was refused, the database follows a different ontology, or a database error occurred.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="environment">Environment</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NANO_ONTO_SCHEMA</code>, <code>NANO_ONTO_DB</code></td>
+<td>Defaults for <code>--schema</code> and <code>--db</code></td>
+</tr>
+<tr>
+<td><code>NANO_ONTO_GRAPH</code></td>
+<td>Default for <code>--graph-db</code> (LadybugDB graph replica)</td>
+</tr>
+<tr>
+<td><code>NANO_ONTO_ACTOR</code>, <code>NANO_ONTO_ROLE</code></td>
+<td>Defaults for <code>--actor</code> and <code>--role</code></td>
+</tr>
+<tr>
+<td><code>NANO_ONTO_TODAY</code></td>
+<td>Overrides <code>today()</code> in expressions (tests, replays)</td>
+</tr>
+<tr>
+<td><code>${ANY_NAME}</code> in a webhook <code>url</code>, <code>headers</code> or <code>secret_env</code></td>
+<td>Resolved when the webhook is delivered</td>
+</tr>
+</tbody>
+</table>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/cli-reference.md">Edit this page on GitHub</a></p>
+  </article>
+</div>
+</body>
+</html>

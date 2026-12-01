@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI 参考 · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough_cn.html">文档</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>上手</h4><a href="walkthrough_cn.html">完整流程</a><h4>为业务建模</h4><a href="ontology-reference_cn.html">本体参考</a><a href="causal_cn.html">因果层</a><h4>运行</h4><a href="agents_cn.html">接入 agent</a><a href="console_cn.html">控制台</a><a href="cli-reference_cn.html" class=on>CLI 参考</a><h4>原理</h4><a href="architecture_cn.html">架构</a><a href="benchmark_cn.html">Benchmark</a></aside>
+  <article class="prose"><p><a href="cli-reference.html">English</a> | <strong>简体中文</strong></p>
+<h1 id="cli-参考">CLI 参考</h1>
+<pre><code>nano-onto &lt;command&gt; [--schema FILE] [--db DATABASE] [--json] ...
+</code></pre>
+<p><code>--schema</code> 默认取 <code>$NANO_ONTO_SCHEMA</code>，没有则用 <code>ontology.yaml</code>。<code>--db</code> 默认取 <code>$NANO_ONTO_DB</code>，没有则用 <code>nano_onto.db</code>；它可以是 SQLite 文件、<code>postgresql://user:pass@host/db</code> 或 <code>duckdb://file.duckdb</code>。<code>--actor</code> 和 <code>--role</code> 默认取 <code>$NANO_ONTO_ACTOR</code> 和 <code>$NANO_ONTO_ROLE</code>。<code>--json</code> 输出机器可读的结果。</p>
+<h2 id="命令">命令</h2>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code></td>
+<td>检查本体文件，不需要数据库。</td>
+</tr>
+<tr>
+<td><code>init [--seed FILE]</code></td>
+<td>建库，给数据库盖上本体的版本戳，可选导入种子数据（<code>{"objects": {Type: [...]}, "links": [{type, from, to}]}</code>）。</td>
+</tr>
+<tr>
+<td><code>describe [--actor A --role R]</code></td>
+<td>列出类型、属性、关系、角色和动作。</td>
+</tr>
+<tr>
+<td><code>query TYPE [--where k=v ...] [--where-json JSON] [--limit N] [--after PK] [--actor A --role R]</code></td>
+<td>返回一页对象，按主键排序；可以用等值过滤（<code>--where</code>）或运算符过滤（<code>--where-json '{"amount": {"gt": 50000}}'</code>）。输出是 <code>{objects, truncated, next}</code>；把 <code>next</code> 作为 <code>--after</code> 传入即可取下一页。</td>
+</tr>
+<tr>
+<td><code>get TYPE ID [--actor A --role R]</code></td>
+<td>一个对象及其关系和派生值。</td>
+</tr>
+<tr>
+<td><code>explain ACTION -p k=v ... --actor A --role R</code></td>
+<td>试运行一个动作，打印规则追踪及其对派生值的影响。</td>
+</tr>
+<tr>
+<td><code>run ACTION -p k=v ... --actor A --role R</code></td>
+<td>执行一个动作。也可以用 <code>--params-json '{...}'</code> 代替 <code>-p</code>。</td>
+</tr>
+<tr>
+<td><code>plan ACTION -p k=v ... --actor A --role R [--depth N]</code></td>
+<td>如果动作会被拒，找出最短的一串合规动作（由你或其他角色执行），执行完之后它就能通过。只做模拟，不改任何东西。见<a href="causal_cn.html#计划plan">因果层</a>。</td>
+</tr>
+<tr>
+<td><code>why TYPE ID [MEMBER] [--actor A --role R]</code></td>
+<td>一个对象，或它的某个属性、关系、派生值的每一次已记录改动：谁、通过哪个动作、触发了哪些规则、谁批准的、之前的值。对派生值还给出公式和输入。</td>
+</tr>
+<tr>
+<td><code>replay [--with FILE] [--without SEQ ...] [--since SEQ] [--all]</code></td>
+<td>换一个本体，或去掉某些审计记录，重跑已记录的历史，列出哪些事情的结果会不同。除非用 <code>--since</code> 指定，窗口从最后一次迁移之后开始。</td>
+</tr>
+<tr>
+<td><code>causal [--format text\|mermaid\|dot\|json]</code></td>
+<td>因果图：每个动作设置什么、什么输入每个派生值、每条规则读取和把关什么、各自实际被执行过多少次，以及绕过 nano-onto 发生变化的值。</td>
+</tr>
+<tr>
+<td><code>pending [--role R]</code></td>
+<td>仍在等待的审批请求（可按角色筛选）。</td>
+</tr>
+<tr>
+<td><code>request ID</code></td>
+<td>一条审批请求及其状态。</td>
+</tr>
+<tr>
+<td><code>approve ID --actor A --role R [--note TEXT]</code></td>
+<td>记录一次批准；如果是最后一个需要的批准，就执行这个动作。</td>
+</tr>
+<tr>
+<td><code>reject ID --actor A --role R [--note TEXT]</code></td>
+<td>把请求关闭为已驳回。</td>
+</tr>
+<tr>
+<td><code>audit [--limit N] [--verbose]</code></td>
+<td>审计日志，每次尝试一行；<code>--verbose</code> / <code>--json</code> 会附上参数和提示信息。</td>
+</tr>
+<tr>
+<td><code>audit --verify [--expect-head HASH]</code></td>
+<td>校验审计日志的哈希链并打印链头。如果有记录被改动、调换顺序或删除，或者 <code>HASH</code>（之前记下的链头）已不在链中，退出码为 1。</td>
+</tr>
+<tr>
+<td><code>migrate [--dry-run] [--drop-removed] [--by NAME]</code></td>
+<td>审阅并应用改动后的本体。</td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>这个数据库遵循过的每一个本体版本。</td>
+</tr>
+<tr>
+<td><code>deliver [--watch SECONDS]</code></td>
+<td>发送已到期的 Webhook。</td>
+</tr>
+<tr>
+<td><code>outbox [--status pending\|delivered\|dead] [--retry ID]</code></td>
+<td>列出 Webhook 投递记录；把一条 dead 的投递重新排队。</td>
+</tr>
+<tr>
+<td><code>serve-mcp --actor A --role R</code></td>
+<td>通过标准输入输出提供 MCP server，操作人固定。</td>
+</tr>
+<tr>
+<td><code>serve-http --tokens FILE [--host H] [--port P] [--allow-origin O]</code></td>
+<td>通过 HTTP 提供 MCP server；每个 bearer token 对应一个操作人。</td>
+</tr>
+<tr>
+<td><code>console (--tokens FILE \| --demo USER:ROLE ...) [--auditor ROLE] [--host H] [--port P]</code></td>
+<td>给人用的 Web 控制台。用 <code>--tokens</code> 时每个 bearer token 对应一个用户；<code>--demo</code> 用户免登录，只能在本机使用。<code>--auditor</code> 指定的角色可以查看完整审计日志。</td>
+</tr>
+<tr>
+<td><code>token --tokens FILE --actor A [--role R] [--revoke]</code></td>
+<td>签发 token（只显示一次），或撤销某个操作人的全部 token。<code>serve-http</code> 和 <code>console</code> 都用它。</td>
+</tr>
+<tr>
+<td><code>export-skill [--out DIR]</code></td>
+<td>为支持 Skills 的 agent 生成 <code>SKILL.md</code>。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="以某人的身份读取">以某人的身份读取</h2>
+<p><code>describe</code>、<code>query</code> 和 <code>get</code> 不带 <code>--actor/--role</code> 时显示全部内容，这是运维人员的视角。带上这两个参数时，只显示该操作人能看到的内容——看不到的行不出现，看不到的属性显示为 <code>***</code>。</p>
+<h2 id="查询过滤">查询过滤</h2>
+<p>等值过滤沿用原来的写法，例如 <code>--where status=approved</code>。
+比较和集合条件用 <code>--where-json</code>。</p>
+<pre><code class="language-bash">nano-onto query PurchaseOrder --where-json '{&quot;amount&quot;:{&quot;gte&quot;:10000,&quot;lt&quot;:50000},&quot;status&quot;:{&quot;in&quot;:[&quot;approved&quot;,&quot;paid&quot;]}}'
+</code></pre>
+<p>运算符有 <code>eq</code>、<code>ne</code>、<code>gt</code>、<code>gte</code>、<code>lt</code>、<code>lte</code> 和 <code>in</code>。
+同一属性上的多个条件、不同属性之间的条件，都按 AND 组合。
+操作数会像等值过滤一样，转换成属性声明的类型。
+<code>in</code> 的操作数必须是列表；空列表不匹配任何行。
+number、integer、string 和 date 属性可以做大小比较。
+存储值为 null 时，大小比较一律不成立；要显式匹配 null，用 <code>eq: null</code>、<code>ne: null</code>，
+或在 <code>in</code> 列表里放入 null。
+不允许和 null 操作数做大小比较，也不允许对 boolean 做大小比较。</p>
+<p>同一个属性如果同时出现在 <code>--where</code> 和 <code>--where-json</code> 里，以 <code>--where</code> 为准。
+看不到的属性不能用于任何运算符，看不到的行会被略去。
+limit 在检查完条件和行可见性之后才生效。目前比较和集合条件是在精确的 SQL 过滤之后，
+由引擎执行的。</p>
+<h2 id="退出码">退出码</h2>
+<table>
+<thead>
+<tr>
+<th>退出码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>命令成功。对 <code>run</code> / <code>approve</code> 来说：动作已 <code>executed</code> 或处于 <code>pending_approval</code>；对 <code>reject</code> 来说：已驳回。</td>
+</tr>
+<tr>
+<td>1</td>
+<td>未找到（<code>get</code>、<code>request</code>）、本体无效、迁移有问题，或审计日志没通过 <code>--verify</code>。</td>
+</tr>
+<tr>
+<td>2</td>
+<td>动作被 <code>denied</code> 或 <code>invalid</code>、审批被拒绝、数据库遵循的是另一个本体，或数据库出错。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="环境变量">环境变量</h2>
+<table>
+<thead>
+<tr>
+<th>变量</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NANO_ONTO_SCHEMA</code>、<code>NANO_ONTO_DB</code></td>
+<td><code>--schema</code> 和 <code>--db</code> 的默认值</td>
+</tr>
+<tr>
+<td><code>NANO_ONTO_ACTOR</code>、<code>NANO_ONTO_ROLE</code></td>
+<td><code>--actor</code> 和 <code>--role</code> 的默认值</td>
+</tr>
+<tr>
+<td><code>NANO_ONTO_TODAY</code></td>
+<td>覆盖表达式里的 <code>today()</code>（用于测试、重放）</td>
+</tr>
+<tr>
+<td>Webhook 的 <code>url</code>、<code>headers</code> 或 <code>secret_env</code> 里的 <code>${ANY_NAME}</code></td>
+<td>在投递 Webhook 时解析</td>
+</tr>
+</tbody>
+</table>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/cli-reference_cn.md">在 GitHub 上编辑此页</a></p>
+  </article>
+</div>
+</body>
+</html>

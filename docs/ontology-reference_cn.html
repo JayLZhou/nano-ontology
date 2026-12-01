@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本体参考 · nano-onto</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="../index.html">nano-onto</a>
+  <nav class="links"><a href="../index.html#console">Console</a><a href="../index.html#benchmark">Benchmark</a>
+    <a href="walkthrough_cn.html">文档</a><a class="btn small cta" href="https://github.com/JayLZhou/nano-ontology">GitHub</a></nav>
+</div></header>
+<div class="wrap doc">
+  <aside class="side"><h4>上手</h4><a href="walkthrough_cn.html">完整流程</a><h4>为业务建模</h4><a href="ontology-reference_cn.html" class=on>本体参考</a><a href="causal_cn.html">因果层</a><h4>运行</h4><a href="agents_cn.html">接入 agent</a><a href="console_cn.html">控制台</a><a href="cli-reference_cn.html">CLI 参考</a><h4>原理</h4><a href="architecture_cn.html">架构</a><a href="benchmark_cn.html">Benchmark</a></aside>
+  <article class="prose"><p><a href="ontology-reference.html">English</a> | <strong>简体中文</strong></p>
+<h1 id="本体参考">本体参考</h1>
+<p>一个本体就是一个 YAML 文件。本页列出其中可以写的所有内容。两个完整示例是 <a href="https://github.com/JayLZhou/nano-ontology/blob/main/examples/procurement/ontology.yaml"><code>examples/procurement/ontology.yaml</code></a>（角色、审批、读权限）和 <a href="https://github.com/JayLZhou/nano-ontology/blob/main/examples/erp_readthrough/ontology.yaml"><code>examples/erp_readthrough/ontology.yaml</code></a>（已有表、Webhook）。</p>
+<p>文件在加载时会被严格检查（<code>nano-onto validate</code>）：未知的键、未知的角色、引用不存在的属性或关系、效果漏填必填属性、值的类型不对，都会报错。唯一被忽略的是以 <code>x-</code> 开头的键，你可以在任何地方用它们写自己的注解。</p>
+<ul>
+<li><a href="#顶层结构">顶层结构</a></li>
+<li><a href="#角色">角色</a></li>
+<li><a href="#对象类型">对象类型</a></li>
+<li><a href="#关系类型">关系类型</a></li>
+<li><a href="#动作类型">动作类型</a>：<a href="#参数">参数</a> · <a href="#规则">规则</a> · <a href="#效果">效果</a></li>
+<li><a href="#因果机制">因果机制</a></li>
+<li><a href="#表达式">表达式</a></li>
+<li><a href="#读权限">读权限</a></li>
+<li><a href="#直读已有表read-through">直读已有表（read-through）</a></li>
+<li><a href="#webhook">Webhook</a></li>
+<li><a href="#修改本体">修改本体</a></li>
+</ul>
+<h2 id="顶层结构">顶层结构</h2>
+<pre><code class="language-yaml">name: procurement        # used in the MCP server name, the audit log and the version stamp
+version: 0.1.0           # bump it when you change the file
+description: ...         # optional
+roles: {...}
+object_types: {...}
+link_types: {...}
+action_types: {...}
+causal: {...}            # optional: computed values, see Causal mechanisms
+webhooks: {...}          # optional
+</code></pre>
+<h2 id="角色">角色</h2>
+<pre><code class="language-yaml">roles:
+  employee:     {label: Employee}
+  dept_manager: {label: Department manager, description: ...}
+  cfo:          {label: CFO}
+</code></pre>
+<p>如果声明了角色，那么角色不在列表里的操作人在任何地方都会被拒绝。角色是扁平的：没有继承关系，所以要把每个可以执行某个动作的角色都列出来。</p>
+<h2 id="对象类型">对象类型</h2>
+<pre><code class="language-yaml">object_types:
+  PurchaseOrder:
+    label: Purchase order
+    description: ...
+    primary_key: po_id          # defaults to the first property
+    id_prefix: PO-              # generated ids look like PO-0001; integer keys get the next free number
+    properties:
+      po_id:     {type: string, required: true}
+      title:     {type: string, required: true, label: Title}
+      amount:    {type: number, required: true}
+      status:    {type: string, enum: [approved, paid, cancelled], default: approved}
+      requester: string         # shorthand for {type: string}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>属性的键</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>string</code>、<code>number</code>、<code>integer</code>、<code>boolean</code> 或 <code>date</code>（ISO <code>YYYY-MM-DD</code>）。默认为 <code>string</code>。</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td>创建对象时必须有值；之后也不能被设为 null。</td>
+</tr>
+<tr>
+<td><code>enum</code></td>
+<td>允许的取值。</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td>创建对象时没有给值，就用它。</td>
+</tr>
+<tr>
+<td><code>label</code>、<code>description</code></td>
+<td>在 <code>onto_describe</code> 和导出的 Skill 里展示给 agent。</td>
+</tr>
+<tr>
+<td><code>readable_by</code></td>
+<td>可以读取这个属性的角色；见<a href="#读权限">读权限</a>。</td>
+</tr>
+<tr>
+<td><code>renamed_from</code></td>
+<td>这个属性之前的名字；见<a href="#修改本体">修改本体</a>。</td>
+</tr>
+</tbody>
+</table>
+<p>除了上面示例里的键，对象类型还可以有：<code>readable_by</code> 和 <code>visible_when</code>（见<a href="#读权限">读权限</a>）、<code>source</code>（见<a href="#直读已有表read-through">直读已有表</a>），以及 <code>renamed_from</code>。</p>
+<p>值在写入时会做类型转换：<code>"8000"</code> 变成 <code>8000</code>，<code>"true"</code> / <code>"yes"</code> 变成 <code>True</code>。数值必须是有限值；整数按精确值解析。</p>
+<h2 id="关系类型">关系类型</h2>
+<pre><code class="language-yaml">link_types:
+  supplier:
+    from: PurchaseOrder
+    to: Supplier
+    cardinality: many_to_one     # default; also one_to_one, one_to_many, many_to_many
+    label: Supplier
+</code></pre>
+<p>在表达式里，从 <code>from</code> 一侧用关系名沿关系读取：<code>params.po.supplier.rating</code>。写入关系时会强制检查基数：新建一条 <code>many_to_one</code> 关系会替换同一个对象原有的那条；<code>one_to_one</code> / <code>one_to_many</code> 还会解除目标对象原有的关联。关系不能与它的 <code>from</code> 类型中的某个属性同名。</p>
+<h2 id="动作类型">动作类型</h2>
+<pre><code class="language-yaml">action_types:
+  submit_purchase_order:
+    label: Submit a purchase order
+    description: Create a purchase order. Larger amounts are held for approval first.
+    allowed_roles: [employee, dept_manager, cfo]     # omit to allow every role; [] allows nobody
+    parameters: {...}
+    rules: [...]
+    effects: [...]
+</code></pre>
+<p>动作名会成为 MCP tool 的名字，所以必须匹配 <code>[A-Za-z_][A-Za-z0-9_-]*</code>，并且不能以 <code>onto_</code> 开头。</p>
+<h3 id="参数">参数</h3>
+<pre><code class="language-yaml">parameters:
+  title:    {type: string, description: What is being bought}
+  amount:   {type: number}
+  supplier: {type: object_ref, object_type: Supplier}
+  note:     {type: string, required: false}
+  quantity: {type: integer, default: 1}
+  po:       PurchaseOrder            # shorthand for an object_ref
+</code></pre>
+<p>参数默认都是必填的，除非它有 <code>default</code> 或写明了 <code>required: false</code>。显式传入 <code>null</code> 或空字符串表示"没有提供"，会取默认值。未知参数会被拒绝。</p>
+<p><code>object_ref</code> 以对象的 id 传入，在表达式里拿到的是对象本身。这个对象必须存在，<strong>而且对操作人可见</strong>；否则动作结果为 <code>invalid</code>，提示 "not found"。</p>
+<h3 id="规则">规则</h3>
+<pre><code class="language-yaml">rules:
+  - id: no_blacklisted_supplier
+    when: params.supplier.blacklisted
+    then: deny
+    message: Blacklisted suppliers cannot be used
+  - id: cfo_over_50k
+    when: params.amount &gt; 50000
+    then: {require_approval: cfo}
+    message: Order exceeds 50,000
+    source: {doc: procurement-policy.md, quote: &quot;A single purchase above 50,000 requires approval by the CFO.&quot;}
+  - id: warn_rating_c
+    when: params.supplier.rating == 'C'
+    then: warn
+    message: This supplier is rated C; expect delivery risk
+</code></pre>
+<p>每条规则都会被判定；<code>when</code> 是一个基于 <code>params</code> 和 <code>actor</code> 的<a href="#表达式">表达式</a>。</p>
+<p><code>when</code> 里读取 <code>after.</code> 的规则是<strong>后果规则</strong>：它针对效果执行之后的世界来判定，这个世界由引擎模拟出来，不写入任何东西。<code>after.params.&lt;name&gt;</code> 沿着参数进入那个世界，<code>after.&lt;别名&gt;</code> 读取动作创建的对象：</p>
+<pre><code class="language-yaml">  - id: supplier_exposure
+    when: after.params.supplier.open_exposure &gt; 75000   # a causal mechanism, after this order
+    then: warn
+    message: This order takes the supplier's open exposure above 75,000
+</code></pre>
+<p>后果规则和其他规则一样可以拒绝、警告或要求审批，并会在最后一个审批到达时重新判定。如果模拟的效果本身会失败，动作会直接是 <code>invalid</code>。详见<a href="causal_cn.html#后果规则after">因果层</a>。</p>
+<table>
+<thead>
+<tr>
+<th><code>then</code></th>
+<th>规则触发时会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deny</code></td>
+<td>动作被<strong>拒绝</strong>。</td>
+</tr>
+<tr>
+<td><code>{require_approval: &lt;role&gt;}</code></td>
+<td>动作被挂起，直到有该角色的人批准；如果操作人本身就有这个角色，则不需要审批。</td>
+</tr>
+<tr>
+<td><code>warn</code></td>
+<td>返回提示信息，动作照常执行。</td>
+</tr>
+</tbody>
+</table>
+<p><code>message</code> 是 agent 和用户看到的内容。<code>source</code> 是格式自由的出处信息（通常是一份文档加一段原文引用），会随规则判定记录（trace）一起返回，这样拒绝时可以注明依据。</p>
+<p>动作的结果：只要有 <code>deny</code> 触发 → <code>denied</code>；否则只要有未满足的 <code>require_approval</code> → <code>pending_approval</code>；否则执行效果 → <code>executed</code>。参数有误、效果执行失败、规则判定出错 → <code>invalid</code>，所有改动都会回滚。</p>
+<h3 id="效果">效果</h3>
+<p>效果按顺序在同一个事务里执行。字符串值是表达式，其他值都是字面量（所以字符串字面量要在里面再加一层引号：<code>status: "'approved'"</code>）。</p>
+<pre><code class="language-yaml">effects:
+  - create: PurchaseOrder        # the id is generated unless `set` provides the primary key
+    as: po                       # name the new object for later effects
+    set: {title: params.title, amount: params.amount, requester: actor.id, status: &quot;'approved'&quot;}
+  - link: supplier               # both ends must exist
+    from: po
+    to: params.supplier
+  - update: params.po            # an expression that resolves to an object
+    set: {status: &quot;'cancelled'&quot;}
+  - unlink: supplier
+    from: params.po
+    to: params.po.supplier
+  - webhook: erp                 # see Webhooks
+    event: purchase_order.created
+    payload: {po_id: po.po_id, amount: params.amount}
+</code></pre>
+<p><code>create</code> 必须给每个没有默认值的必填属性赋值；<code>update</code> 不能修改主键。这两点都在加载时检查。</p>
+<h2 id="因果机制">因果机制</h2>
+<p>机制是由其他值计算出来的值：从不存储，不能直接设置，永远是最新的。在 <code>causal:</code> 下按对象类型声明：</p>
+<pre><code class="language-yaml">causal:
+  Supplier:
+    open_exposure:
+      sum: amount                         # count: true | sum | min | max | avg: &lt;property&gt;
+      over: supplier                      # the link to the objects it summarises
+      where: &quot;obj.status == 'approved'&quot;   # optional filter; obj is the related object
+      label: Open exposure
+      readable_by: [dept_manager, cfo]
+  Department:
+    remaining: {expr: &quot;obj.budget - obj.committed&quot;}   # an expression over obj, the object itself
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>键</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count</code>、<code>sum</code>、<code>min</code>、<code>max</code>、<code>avg</code></td>
+<td>对 <code>over</code> 另一端的对象做聚合。<code>count: true</code> 计数；其他几个写要聚合的属性（或机制）；<code>sum</code> 和 <code>avg</code> 需要数值。</td>
+</tr>
+<tr>
+<td><code>expr</code></td>
+<td>关于 <code>obj</code> 的<a href="#表达式">表达式</a>，可以读属性、关系和其他机制。</td>
+</tr>
+<tr>
+<td><code>over</code></td>
+<td>要沿着走的关系类型（仅聚合）。</td>
+</tr>
+<tr>
+<td><code>direction</code></td>
+<td><code>in</code> 或 <code>out</code>；只有当 <code>over</code> 连接同一类型自身时才需要。</td>
+</tr>
+<tr>
+<td><code>where</code></td>
+<td>关于 <code>obj</code>（关系那一端的对象）的过滤条件（仅聚合）。</td>
+</tr>
+<tr>
+<td><code>label</code>、<code>description</code></td>
+<td>显示在 <code>onto_describe</code>、控制台和因果图里。</td>
+</tr>
+<tr>
+<td><code>readable_by</code></td>
+<td>可以读取这个值的角色。当机制汇总了某些角色无权读取的东西（被 <code>visible_when</code> 隐藏的行、脱敏属性、受限的类型或机制）时<strong>必须</strong>声明，这样一个计数就不会泄露被隐藏的内容。</td>
+</tr>
+</tbody>
+</table>
+<p>机制像属性一样读取（<code>params.supplier.open_exposure</code>、<code>after.params.department.remaining</code>），出现在 <code>get</code> 和 <code>onto_get</code> 结果的 <code>derived</code> 下，在已有表上同样可用。加载时会检查：输入必须存在，不能和属性或关系重名，不能成环。它们有什么用、基于它们的命令有哪些：<a href="causal_cn.html">因果层</a>。</p>
+<h2 id="表达式">表达式</h2>
+<p>规则、<code>visible_when</code> 过滤条件和效果里的值，都用一种长得像 Python 的小表达式语言来写。它用 <code>ast</code> 解析、按白名单检查，然后解释执行；从不交给 <code>eval</code>，属性访问也只能触及本体里的数据。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>名称</td>
+<td><code>params.&lt;name&gt;</code>、<code>actor.id</code>、<code>actor.role</code>、效果别名（<code>po</code>）、<a href="#规则">后果规则</a>里的 <code>after.*</code>，以及 <code>visible_when</code> 和机制里的 <code>obj</code></td>
+</tr>
+<tr>
+<td>成员</td>
+<td>属性、机制和指向单个对象的关系：<code>params.po.supplier.rating</code>；<code>.id</code> 是主键</td>
+</tr>
+<tr>
+<td>运算符</td>
+<td><code>and or not</code>、<code>== != &lt; &lt;= &gt; &gt;=</code>、<code>in</code>、<code>not in</code>、<code>+ - * / // %</code>、<code>x if cond else y</code></td>
+</tr>
+<tr>
+<td>字面量</td>
+<td>数字、字符串、<code>True False None</code>、列表</td>
+</tr>
+<tr>
+<td>函数</td>
+<td><code>today()</code>（ISO 日期；可用 <code>$NANO_ONTO_TODAY</code> 覆盖）、<code>len abs min max lower upper</code></td>
+</tr>
+</tbody>
+</table>
+<p>值得注意的几点：</p>
+<ul>
+<li><strong>缺失的值是 <code>None</code>。</strong> 与 <code>None</code> 做算术得到 <code>None</code>，与 <code>None</code> 做大小比较结果为假，所以没有供应商时 <code>params.po.supplier.rating &gt; 3</code> 不会触发。如果缺失值应当触发规则，就要明确写出来：<code>params.po.supplier == None or params.po.supplier.rating &gt; 3</code>。</li>
+<li>日期是 ISO 字符串，所以直接比较就是正确的：<code>today() &gt;= '2026-01-01'</code>。</li>
+<li>指向同一个对象的两个引用相等：<code>params.keep == params.drop</code>。</li>
+<li>指向多个对象的关系得到的是一个列表：用 <code>len(params.order.items)</code> 或 <code>x in ...</code>。</li>
+<li>每个名称和成员都会在本体加载时检查，包括 <code>x['member']</code> 这种写法。</li>
+</ul>
+<h2 id="读权限">读权限</h2>
+<pre><code class="language-yaml">object_types:
+  Salary:
+    readable_by: [cfo]                                                   # type level
+  PurchaseOrder:
+    visible_when: obj.requester == actor.id or actor.role != 'employee'  # row level
+  Supplier:
+    properties:
+      bank_account: {type: string, readable_by: [cfo]}                   # property level
+</code></pre>
+<p>读权限作用于 agent 的每一次读取（<code>onto_query</code>、<code>onto_get</code>、<code>onto_describe</code>，以及给了 <code>--actor/--role</code> 的 CLI 命令）：</p>
+<ul>
+<li>角色无权读取的类型不能被查询，也不会出现在 <code>onto_describe</code> 里。</li>
+<li>被 <code>visible_when</code> 隐藏的行表现为不存在。<code>visible_when</code> 是一个基于 <code>obj</code> 和 <code>actor</code> 的<a href="#表达式">表达式</a>；如果判定出错，这一行会被隐藏。</li>
+<li>被隐藏的属性返回 <code>***</code>，并且不能用作过滤条件（等值过滤会泄露它的值）。</li>
+<li>指向操作人看不到的对象的关系会被略去。</li>
+<li><strong>动作的参数遵循同样的规则：</strong> 指向隐藏对象的 <code>object_ref</code> 返回 "not found"，和对象不存在时完全一样。</li>
+</ul>
+<p>规则本身能读取所有属性：判定规则的是引擎，而不是读取者。操作人能看到自己的请求触发了哪些规则，所以一条基于脱敏属性的规则，每尝试一次就会泄露这一条事实。正因为如此，试运行也会记入审计日志。</p>
+<p>在 Python 里，<code>engine.query(..., actor=None)</code> 和 <code>engine.get(..., actor=None)</code> 是受信任的、不受限制的视图。</p>
+<h2 id="直读已有表read-through">直读已有表（read-through）</h2>
+<p>默认情况下，对象存放在 nano-onto 自己的表里。加上 <code>source</code> 后，对象类型就落在你已有的一张表上，关系则对应一个外键列或一张关联表。数据不会被复制：动作直接读写这些表，并且和审计记录在同一个事务里。</p>
+<pre><code class="language-yaml">object_types:
+  Supplier:
+    primary_key: supplier_id
+    source:
+      table: suppliers
+      columns: {supplier_id: id, name: supplier_name}    # property -&gt; column; same name if omitted
+    properties:
+      supplier_id:  {type: integer, required: true}
+      name:         {type: string, required: true}
+      credit_limit: {type: number}
+      active:       {type: boolean, default: true}
+
+link_types:
+  supplier:
+    from: PurchaseOrder
+    to: Supplier
+    source: {column: supplier_id}                         # foreign-key column on PurchaseOrder's table
+  tags:
+    from: PurchaseOrder
+    to: Tag
+    cardinality: many_to_many
+    source: {table: po_tags, from_column: po_no, to_column: tag}    # join table
+</code></pre>
+<p>打开存储时要传入本体，这样它才知道映射关系——CLI 会替你做这一步：</p>
+<pre><code class="language-python">from nano_onto import Engine, Ontology, open_store
+onto = Ontology.load(&quot;ontology.yaml&quot;)
+engine = Engine(onto, open_store(&quot;postgresql://user:pass@host/erp&quot;, onto))
+</code></pre>
+<ul>
+<li><code>--db</code> / <code>open_store</code> 接受 SQLite 文件、<code>postgresql://...</code>（<code>pip install 'nano-onto[postgres]'</code>）或 <code>duckdb://file.duckdb</code>（<code>pip install 'nano-onto[duckdb]'</code>）。</li>
+<li>只读取映射了的列；更新时只写发生了变化的列；未映射的列永远不会被动到。</li>
+<li>列值会被转换为声明的属性类型（<code>1</code> → <code>True</code>，<code>DATE</code> → <code>"2026-03-01"</code>，<code>NUMERIC</code> → 数值）。无法转换的值会报一个明确指出列名的错误。</li>
+<li>数据库自身的约束照常生效。<code>CHECK</code>、<code>NOT NULL</code> 或外键约束失败，会让整个动作回滚，并以 <code>invalid</code> 记入审计日志。</li>
+<li>表或列缺失会在打开存储时就报错，而不是在动作执行到一半时。</li>
+<li>映射到已有表的类型和未映射的类型可以随意混用。nano-onto 自己的簿记表（<code>onto_objects</code>、<code>onto_links</code>、<code>onto_approvals</code>、<code>onto_audit</code>、<code>onto_outbox</code> 等）建在同一个数据库里，都以 <code>onto_</code> 为前缀。</li>
+</ul>
+<p>限制：只支持单列主键；表名和列名必须是普通标识符（不能是保留字）；<code>NOT NULL</code> 的外键列不能靠 <code>create</code> 之后单独的 <code>link</code> 效果来填充。</p>
+<p>运行 <code>python examples/erp_readthrough/demo.py</code>，可以看到它在一个已有数据库上的运行效果。</p>
+<h2 id="webhook">Webhook</h2>
+<pre><code class="language-yaml">webhooks:
+  erp:
+    url: ${ERP_HOOK_URL}                      # or a literal https://... URL
+    headers: {Authorization: &quot;Bearer ${ERP_TOKEN}&quot;}
+    secret_env: ERP_HOOK_SECRET               # optional: HMAC-SHA256 signature of the body
+    max_attempts: 6                           # default 6
+    timeout: 10                               # seconds, default 10
+
+action_types:
+  submit_purchase_order:
+    effects:
+      # ... create / link ...
+      - webhook: erp
+        event: purchase_order.created
+        payload: {po_id: po.po_id, amount: params.amount}
+</code></pre>
+<p><code>${VAR}</code> 在投递时才从环境变量中替换，这样地址和密钥都不必写进 YAML。</p>
+<p>投递记录<strong>在动作的事务里</strong>写入一张 outbox 表：当且仅当动作提交时它才存在，被拒绝、待审批或已回滚的动作都不会产生投递。之后按如下格式发送：</p>
+<pre><code>POST &lt;url&gt;
+Content-Type: application/json
+X-Nano-Onto-Event: purchase_order.created
+X-Nano-Onto-Delivery: EVT-3AB5EA5DACA9                 # de-duplicate on this
+X-Nano-Onto-Signature: sha256=&lt;hmac of the body&gt;      # if secret_env is set
+
+{&quot;id&quot;: &quot;EVT-...&quot;, &quot;event&quot;: &quot;...&quot;, &quot;action&quot;: &quot;submit_purchase_order&quot;,
+ &quot;actor&quot;: {&quot;id&quot;: &quot;alice&quot;, &quot;role&quot;: &quot;employee&quot;}, &quot;ontology&quot;: &quot;procurement@0.1.0&quot;,
+ &quot;payload&quot;: {&quot;po_id&quot;: &quot;PO-0003&quot;, &quot;amount&quot;: 8000}}
+</code></pre>
+<p>收到非 2xx 响应（包括重定向：重定向不会被跟随）或遇到网络错误时，会按指数退避重试——30 秒、1 分钟、2 分钟……间隔最长 1 小时——尝试 <code>max_attempts</code> 次后标记为 <code>dead</code>。MCP server 在后台投递；<code>nano-onto run</code> 只尝试一次；<code>nano-onto deliver [--watch 30]</code> 把队列清空；<code>nano-onto outbox [--status dead] [--retry ID]</code> 用来查看队列。投递保证至少一次（at-least-once）。每次尝试都记在审计日志里，错误信息中的密钥会被抹掉。</p>
+<h2 id="修改本体">修改本体</h2>
+<p>数据库上盖着它所遵循的本体的戳（名称、版本、内容指纹和一份完整副本）。本体文件一旦改变，除 <code>validate</code> 和 <code>migrate</code> 之外的所有命令都会拒绝执行；已经在运行的 server 也一样，在另一个进程迁移数据库的那一刻就会停下来。</p>
+<pre><code class="language-bash">nano-onto migrate --dry-run     # the schema diff, and what will happen to stored data
+nano-onto migrate --by carol    # apply it in one transaction; recorded in history and the audit log
+nano-onto history               # every ontology this database has followed
+</code></pre>
+<p>迁移会对已存数据做什么：</p>
+<table>
+<thead>
+<tr>
+<th>改动</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>规则、提示信息、标签或角色的改动</td>
+<td>记录下来；数据不变。待审批的请求会保留，因为审批时会重新判定规则。</td>
+</tr>
+<tr>
+<td>新增属性</td>
+<td>用它的 <code>default</code> 回填。必填但没有默认值 → <strong>问题</strong>。</td>
+</tr>
+<tr>
+<td>删除属性</td>
+<td>从已存对象中删掉。</td>
+</tr>
+<tr>
+<td>属性的类型或 enum 改变</td>
+<td>每个已存的值都重新转换；无法转换的值 → <strong>问题</strong>。</td>
+</tr>
+<tr>
+<td>属性、类型或关系改名</td>
+<td>在新名字上声明 <code>renamed_from: &lt;old name&gt;</code>，数据会跟过去。</td>
+</tr>
+<tr>
+<td>删除类型或关系</td>
+<td>如果已有数据则为<strong>问题</strong>，除非用 <code>--drop-removed</code> 把这些数据删掉。</td>
+</tr>
+<tr>
+<td>基数收紧</td>
+<td>如果现有关系违反新的基数则为<strong>问题</strong>。</td>
+</tr>
+<tr>
+<td>待审批的请求</td>
+<td>如果对应的动作已被删除、参数已不再符合、申请人的角色已不能执行这个动作，或者它等待的角色已不存在，就会被关闭为 <code>stale</code>。</td>
+</tr>
+</tbody>
+</table>
+<p>只要有任何问题，就<strong>什么都不</strong>应用。映射到已有表的类型永远不会被重写——那些数据不归 nano-onto 迁移。<code>x-</code> 注解不算改动。</p>
+    <p style="margin-top:48px;font-size:14px"><a href="https://github.com/JayLZhou/nano-ontology/blob/main/docs/ontology-reference_cn.md">在 GitHub 上编辑此页</a></p>
+  </article>
+</div>
+</body>
+</html>
