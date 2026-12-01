@@ -583,6 +583,13 @@ def _enum(value: Any, where: str, errors: list[str]) -> list[Any] | None:
     return list(value)
 
 
+def _boolean(value: Any, where: str, errors: list[str]) -> bool:
+    if not isinstance(value, bool):
+        errors.append(f"{where}: expected a boolean")
+        return False
+    return value
+
+
 def _text(value: Any, where: str, errors: list[str]) -> str | None:
     if value is None or isinstance(value, str):
         return value
@@ -638,7 +645,7 @@ def _parse_object_type(name: str, raw: Any, errors: list[str]) -> ObjectType:
         props[pname] = PropertySpec(
             name=pname,
             type=str(pspec.get("type", "string")),
-            required=bool(pspec.get("required", False)),
+            required=_boolean(pspec.get("required", False), f"{label} required", errors),
             enum=_enum(pspec.get("enum"), label, errors),
             default=pspec.get("default"),
             label=pspec.get("label"),
@@ -715,7 +722,7 @@ def _parse_action(name: str, raw: Any, errors: list[str]) -> ActionType:
         params[pname] = ParamSpec(
             name=pname,
             type=ptype,
-            required=bool(pspec.get("required", "default" not in pspec)),
+            required=_boolean(pspec.get("required", "default" not in pspec), f"{label} required", errors),
             object_type=object_type,
             enum=_enum(pspec.get("enum"), label, errors),
             default=pspec.get("default"),
