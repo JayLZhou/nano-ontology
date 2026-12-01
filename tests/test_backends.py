@@ -38,10 +38,11 @@ def url(request, tmp_path):
         pytest.importorskip("duckdb")
         return f"duckdb://{tmp_path / 't.duckdb'}"
     pg = request.getfixturevalue("postgres_url")
-    reset = Store(pg)
-    reset._run("DROP SCHEMA public CASCADE")
-    reset._run("CREATE SCHEMA public")
-    reset.close()
+    import psycopg  # reset with a plain connection: a test may have left tables a Store cannot open
+
+    with psycopg.connect(pg, autocommit=True) as reset:
+        reset.execute("DROP SCHEMA public CASCADE")
+        reset.execute("CREATE SCHEMA public")
     return pg
 
 
